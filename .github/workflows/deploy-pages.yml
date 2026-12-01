@@ -82,6 +82,7 @@ jobs:
           mkdir -p dist/tv firimu/public/tv
           cp -a tv/dist/. dist/tv/
           cp -a tv/dist/. firimu/public/tv/
+          node tv/scripts/generate-channel-pages.mjs dist/tv
           test -s dist/tv/index.html
           test -s dist/tv/sw.js
           test -s dist/tv/sitemap.xml
