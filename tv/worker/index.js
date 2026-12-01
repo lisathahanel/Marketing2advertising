@@ -100,7 +100,7 @@ function extractChannels(rsc){
   return out;
 }
 function extractMaxPage(source){
-  let max=1;const re=/\\?page=(\\d+)/g;let m;
+  let max=1;const re=/\?page=(\d+)/g;let m;
   while((m=re.exec(source))!==null){const p=parseInt(m[1],10);if(Number.isFinite(p)&&p>max&&p<10000)max=p;}
   return max;
 }
