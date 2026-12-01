@@ -99,6 +99,11 @@ function extractChannels(rsc){
   }
   return out;
 }
+function extractMaxPage(source){
+  let max=1;const re=/\\?page=(\\d+)/g;let m;
+  while((m=re.exec(source))!==null){const p=parseInt(m[1],10);if(Number.isFinite(p)&&p>max&&p<10000)max=p;}
+  return max;
+}
 function extractOnNow(rsc){
   const out=[],seen=new Set();
   const re=/"slug":"([a-z0-9-]+)","name":"((?:[^"\\]|\\.)*)","glyph":"([a-z0-9-]+)","countryCode":"([A-Z0-9]*)","title":"((?:[^"\\]|\\.)*)"(?:,"startsAt":"([^"]+)")?,"endsAt":"([^"]+)"/g;
@@ -225,26 +230,26 @@ async function channelList(url){
   }
   if(category&&safe.test(category)){
     const html=await upstream("/tv-by-category/"+encodeURIComponent(category)+(page>1?"?page="+page:""));
-    const channels=extractChannels(decodeRsc(html)),cats=await categories().catch(function(){return [];});
+    const rsc=decodeRsc(html),channels=extractChannels(rsc),cats=await categories().catch(function(){return [];});
     const cat=cats.find(function(x){return x.slug===category;});
-    return {channels:channels,page:page,totalPages:Math.max(page,1),total:cat?cat.count:channels.length,label:cat?cat.name+" Channels":prettify(category)};
+    return {channels:channels,page:page,totalPages:Math.max(page,extractMaxPage(rsc)),total:cat?cat.count:channels.length,label:cat?cat.name+" Channels":prettify(category)};
   }
   if(country&&safe.test(country)){
     const html=await upstream("/tv-by-country/"+encodeURIComponent(country)+(page>1?"?page="+page:""));
-    const channels=extractChannels(decodeRsc(html));
+    const rsc=decodeRsc(html),channels=extractChannels(rsc);
     if(country==="uganda"&&page===1){
       const names=new Set(channels.map(function(c){return c.name.toLowerCase();})),slugs=new Set(channels.map(function(c){return c.slug;}));
-      CUSTOM.forEach(function(c){if(c.countryCode==="UG"&&!slugs.has(c.slug)&&!names.has(c.name.toLowerCase()))channels.unshift({slug:c.slug,name:c.name,glyph:c.glyph,countryCode:"UG",countryName:"Uganda"});});
+      CUSTOM.forEach(function(c){if(!slugs.has(c.slug)&&!names.has(c.name.toLowerCase()))channels.unshift({slug:c.slug,name:c.name,glyph:c.glyph,countryCode:"UG",countryName:"Uganda"});});
     }
     const rs=await regions().catch(function(){return [];});
     const cnt=rs.flatMap(function(r){return r.countries||[];}).find(function(c){return c.slug===country;});
-    return {channels:channels,page:page,totalPages:Math.max(page,1),total:cnt?Math.max(cnt.count||0,channels.length):channels.length,label:cnt?cnt.flag+" "+cnt.name:prettify(country)};
+    return {channels:channels,page:page,totalPages:Math.max(page,extractMaxPage(rsc)),total:cnt?Math.max(cnt.count||0,channels.length):channels.length,label:cnt?cnt.flag+" "+cnt.name:prettify(country)};
   }
   if(language&&safe.test(language)){
     const html=await upstream("/tv-by-language/"+encodeURIComponent(language)+(page>1?"?page="+page:""));
-    const channels=extractChannels(decodeRsc(html)),langs=await languages().catch(function(){return [];});
+    const rsc=decodeRsc(html),channels=extractChannels(rsc),langs=await languages().catch(function(){return [];});
     const item=langs.find(function(x){return x.slug===language;});
-    return {channels:channels,page:page,totalPages:Math.max(page,1),total:item?item.count:channels.length,label:item?item.name+" Channels":prettify(language)};
+    return {channels:channels,page:page,totalPages:Math.max(page,extractMaxPage(rsc)),total:item?item.count:channels.length,label:item?item.name+" Channels":prettify(language)};
   }
   const data=await bootstrap();
   if(collection==="trending")return {channels:data.trending,page:1,totalPages:1,total:data.trending.length,label:"Trending Live TV"};
@@ -278,7 +283,9 @@ async function streamProxy(request,url){
   const validated=validStreamUrl(raw);
   if(!validated)return json({error:"Stream URL is not allowed."},400);
   try{
-    const response=await fetch(validated.toString(),{headers:{"User-Agent":UA,"Accept":"*/*","Range":request.headers.get("Range")||""},redirect:"follow"});
+    const requestHeaders={"User-Agent":UA,"Accept":"*/*"};
+    const range=request.headers.get("Range");if(range)requestHeaders.Range=range;
+    const response=await fetch(validated.toString(),{headers:requestHeaders,redirect:"follow"});
     if(!response.ok)return json({error:"Stream returned status "+response.status},response.status);
     const type=response.headers.get("content-type")||"application/octet-stream",finalUrl=response.url||validated.toString();
     const playlist=type.toLowerCase().includes("mpegurl")||type.toLowerCase().includes("m3u8")||new URL(finalUrl).pathname.toLowerCase().endsWith(".m3u8");
