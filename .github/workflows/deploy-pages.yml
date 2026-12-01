@@ -69,15 +69,6 @@ jobs:
           test -d dist/p
           echo "Existing website folders, posts, and static pages restored."
 
-      - name: Copy the existing Live TV app into Firimu
-        run: |
-          set -eu
-          mkdir -p firimu/public/tv
-          cp -a tv/. firimu/public/tv/
-          test -s firimu/public/tv/index.html
-          test -s firimu/public/tv/citizentv.html
-          echo "Standalone /tv/ and Firimu /firimu/tv/ will both be published."
-
       - name: Build and publish the new standalone TV application
         run: |
           set -eu
@@ -87,12 +78,14 @@ jobs:
           test -s dist/index.html
           grep -Fq '/tv/assets/' dist/index.html
           cd ..
-          rm -rf dist/tv
-          mkdir -p dist/tv
+          rm -rf dist/tv firimu/public/tv
+          mkdir -p dist/tv firimu/public/tv
           cp -a tv/dist/. dist/tv/
+          cp -a tv/dist/. firimu/public/tv/
           test -s dist/tv/index.html
           test -s dist/tv/sw.js
-          echo "New TV app built and published at /tv/."
+          test -s firimu/public/tv/index.html
+          echo "New TV app built for /tv/ and /firimu/tv/."
 
       - name: Build and publish the new Firimu application
         run: |
