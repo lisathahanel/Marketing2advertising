@@ -78,6 +78,22 @@ jobs:
           test -s firimu/public/tv/citizentv.html
           echo "Standalone /tv/ and Firimu /firimu/tv/ will both be published."
 
+      - name: Build and publish the new standalone TV application
+        run: |
+          set -eu
+          cd tv
+          bun install --frozen-lockfile
+          bun run build
+          test -s dist/index.html
+          grep -Fq '/tv/assets/' dist/index.html
+          cd ..
+          rm -rf dist/tv
+          mkdir -p dist/tv
+          cp -a tv/dist/. dist/tv/
+          test -s dist/tv/index.html
+          test -s dist/tv/sw.js
+          echo "New TV app built and published at /tv/."
+
       - name: Build and publish the new Firimu application
         run: |
           set -eu
@@ -259,6 +275,11 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: tttt3333-main
         run: bunx wrangler deploy --config wrangler.production.jsonc
+
+      - name: Deploy the M2A TV API Worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: tv
+        run: bunx wrangler deploy --config wrangler.jsonc
 
       - name: Require Cloudflare deployment credentials
         if: env.CLOUDFLARE_API_TOKEN == ''
