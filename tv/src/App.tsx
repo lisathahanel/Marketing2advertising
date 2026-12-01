@@ -159,7 +159,7 @@ export default function App() {
     if (!channel) {
       // Keep the channel-specific metadata already rendered into this route's HTML
       // until the client-side channel directory has resolved the selected channel.
-      const routeSlug = window.location.pathname.replace(/^\\/tv\\/?/, '').split('/')[0];
+      const routeSlug = window.location.pathname.startsWith('/tv/') ? window.location.pathname.slice(4).split('/')[0] : '';
       if (routeSlug && /^[a-z0-9-]+$/.test(routeSlug)) return;
 
       document.title = homeTitle;
