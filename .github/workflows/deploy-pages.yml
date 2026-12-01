@@ -84,8 +84,14 @@ jobs:
           cp -a tv/dist/. firimu/public/tv/
           test -s dist/tv/index.html
           test -s dist/tv/sw.js
+          test -s dist/tv/sitemap.xml
+          grep -Fq 'https://marketing2advertising.com/tv/ug-fifaplus' dist/tv/sitemap.xml
+          if grep -Fq '?channel=' dist/tv/sitemap.xml; then
+            echo "TV sitemap must use clean /tv/{channel-slug} URLs."
+            exit 1
+          fi
           test -s firimu/public/tv/index.html
-          echo "New TV app built for /tv/ and /firimu/tv/."
+          echo "TV app and dedicated /tv/sitemap.xml verified for /tv/ and /firimu/tv/."
 
       - name: Build and publish the new Firimu application
         run: |
