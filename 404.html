@@ -10,6 +10,23 @@
   <script>
     (function () {
       var path = window.location.pathname || "/";
+      if (path === "/tv" || path.indexOf("/tv/") === 0) {
+        // Serve the compiled TV SPA shell for direct visits to nested TV routes.
+        fetch("/tv/index.html", { cache: "no-store" })
+          .then(function (response) {
+            if (!response.ok) throw new Error("TV app entry unavailable");
+            return response.text();
+          })
+          .then(function (html) {
+            document.open();
+            document.write(html);
+            document.close();
+          })
+          .catch(function () {
+            window.location.replace("/tv/");
+          });
+        return;
+      }
       if (path === "/firimu" || path.indexOf("/firimu/") === 0) {
         // GitHub Pages has no per-folder SPA rewrite. Load the Firimu app shell
         // while preserving the requested URL so BrowserRouter can render it.
