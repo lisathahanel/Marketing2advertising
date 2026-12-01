@@ -88,6 +88,26 @@ const POPULAR_BOUQUETS: Array<'All' | PopularChannelItem['bouquet']> = [
   'Entertainment',
 ];
 
+function upsertMeta(attribute: 'name' | 'property', key: string, content: string): void {
+  let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+  if (!element) {
+    element = document.createElement('meta');
+    element.setAttribute(attribute, key);
+    document.head.appendChild(element);
+  }
+  element.content = content;
+}
+
+function upsertCanonical(url: string): void {
+  let element = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!element) {
+    element = document.createElement('link');
+    element.rel = 'canonical';
+    document.head.appendChild(element);
+  }
+  element.href = url;
+}
+
 export default function App() {
   const [bootstrap, setBootstrap] = useState<BootstrapData | null>(null);
   const [bootstrapLoading, setBootstrapLoading] = useState(true);
@@ -129,6 +149,81 @@ export default function App() {
 
   const [activeChannel, setActiveChannel] = useState<ChannelSummary | null>(null);
   const [channelDetail, setChannelDetail] = useState<ChannelDetail | null>(null);
+  useEffect(() => {
+    const channel = activeChannel;
+    const detail = channelDetail?.slug === channel?.slug ? channelDetail : null;
+    const baseUrl = 'https://marketing2advertising.com';
+    const homeTitle = 'm2a — Live TV & Global Broadcasts';
+    const homeDescription = 'Watch thousands of live television channels from around the world on m2a.';
+
+    if (!channel) {
+      document.title = homeTitle;
+      upsertMeta('name', 'description', homeDescription);
+      upsertMeta('property', 'og:title', homeTitle);
+      upsertMeta('property', 'og:description', homeDescription);
+      upsertMeta('property', 'og:url', `${baseUrl}/tv/`);
+      upsertMeta('name', 'twitter:title', homeTitle);
+      upsertMeta('name', 'twitter:description', homeDescription);
+      upsertCanonical(`${baseUrl}/tv/`);
+      const oldSchema = document.getElementById('m2a-channel-seo-schema');
+      oldSchema?.remove();
+      return;
+    }
+
+    const channelName = detail?.name || channel.name;
+    const countryName = detail?.countryName || channel.countryName || '';
+    const locationText = countryName ? ` in ${countryName}` : '';
+    const title = `Watch ${channelName} Live Online${countryName ? ` – ${countryName}` : ''} | M2A TV`;
+    const description = `Watch ${channelName}${locationText} live online on M2A TV. Find channel information and access its live television broadcast when available, alongside thousands of channels from around the world.`;
+    const canonical = `${baseUrl}/tv/${channel.slug}`;
+
+    document.title = title;
+    upsertMeta('name', 'description', description);
+    upsertMeta('name', 'robots', 'index,follow,max-image-preview:large');
+    upsertMeta('name', 'keywords', [channelName, `${channelName} live`, 'watch live TV online', countryName, 'M2A TV'].filter(Boolean).join(', '));
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:title', title);
+    upsertMeta('property', 'og:description', description);
+    upsertMeta('property', 'og:url', canonical);
+    upsertMeta('property', 'og:site_name', 'M2A TV');
+    upsertMeta('name', 'twitter:card', 'summary');
+    upsertMeta('name', 'twitter:title', title);
+    upsertMeta('name', 'twitter:description', description);
+    upsertCanonical(canonical);
+
+    let schema = document.getElementById('m2a-channel-seo-schema') as HTMLScriptElement | null;
+    if (!schema) {
+      schema = document.createElement('script');
+      schema.id = 'm2a-channel-seo-schema';
+      schema.type = 'application/ld+json';
+      document.head.appendChild(schema);
+    }
+    schema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      description,
+      url: canonical,
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'M2A TV',
+        url: `${baseUrl}/tv/`,
+      },
+      mainEntity: {
+        '@type': 'TelevisionChannel',
+        name: channelName,
+        description,
+        url: canonical,
+        ...(countryName ? { areaServed: { '@type': 'Country', name: countryName } } : {}),
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Marketing2Advertising',
+        url: baseUrl,
+      },
+    });
+  }, [activeChannel, channelDetail]);
+
   const [streamLoading, setStreamLoading] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
 
