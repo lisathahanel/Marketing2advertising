@@ -4,12 +4,6 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "routes": [
-    {
-      "pattern": "marketing2advertising.com/api/m2a/*",
-      "zone_name": "marketing2advertising.com"
-    }
-  ],
   "observability": {
     "enabled": true
   }
