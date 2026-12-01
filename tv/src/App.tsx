@@ -206,7 +206,9 @@ export default function App() {
 
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set('channel', ch.slug);
+      url.pathname = `/tv/${ch.slug}`;
+      url.search = '';
+      url.hash = '';
       window.history.replaceState({}, '', url.toString());
     } catch {
       // ignore
