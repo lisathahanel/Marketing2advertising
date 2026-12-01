@@ -1,0 +1,6 @@
+{
+  "name": "m2a",
+  "description": "m2a — Global Live TV & Broadcast Streaming Directory",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
