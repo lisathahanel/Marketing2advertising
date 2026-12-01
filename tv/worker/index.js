@@ -264,7 +264,15 @@ function validStreamUrl(raw){
   let u;try{u=new URL(raw);}catch{return null;}
   if((u.protocol!=="http:"&&u.protocol!=="https:")||u.username||u.password)return null;
   const host=u.hostname.toLowerCase();
-  if(!host||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host==="0.0.0.0"||host==="127.0.0.1"||host==="::1"||/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.startsWith("["))return null;
+  if(!host||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host==="0.0.0.0")return null;
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)){
+    const octets=host.split(".").map(Number),a=octets[0],b=octets[1];
+    if(octets.some(function(n){return n<0||n>255;})||a===0||a===10||a===127||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||a>=224)return null;
+  }
+  if(host.startsWith("[")){
+    const ip=host.slice(1,-1);
+    if(ip==="::"||ip==="::1"||ip.startsWith("fc")||ip.startsWith("fd")||ip.startsWith("fe80")||ip.startsWith("::ffff:"))return null;
+  }
   return u;
 }
 function proxiedUrl(target,base,origin){
