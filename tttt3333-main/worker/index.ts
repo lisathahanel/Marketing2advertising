@@ -26,6 +26,7 @@ import {
 
 export interface Env {
   ASSETS: Fetcher;
+  TV_API?: Fetcher;
   DB?: D1Database;
   APP_URL?: string;
   ALLOWED_ORIGINS?: string;
@@ -650,6 +651,11 @@ async function handleApiRequest(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith('/api/m2a/')) {
+      if (!env.TV_API) return jsonResponse({ error: 'TV API service binding is unavailable.' }, 503);
+      return env.TV_API.fetch(request);
+    }
 
     if (url.pathname.startsWith('/api/')) {
       return handleApiRequest(request, env);
