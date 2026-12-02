@@ -251,20 +251,23 @@ async function channelList(url){
   if(q.length>=2){
     let remote=[];
     try{const r=await fetch(UPSTREAM+"/api/search/suggest?q="+encodeURIComponent(q),{headers:Object.assign({},HEADERS,{Accept:"application/json"})});if(r.ok){const data=await r.json();remote=(data.channels||[]).map(function(c){return {slug:c.slug,name:c.name||prettify(c.slug),glyph:c.glyph||"tv",countryCode:c.countryCode||""};});}}catch{}
-    const all=await catalog().catch(function(){return [];});
+    const all=await catalog();
     const terms=q.toLowerCase().split(/\s+/).filter(Boolean),seen=new Set(remote.map(function(c){return c.slug;})),local=[];
     for(const slug of all){if(seen.has(slug))continue;const name=slug.replace(/-/g," ");if(terms.every(function(t){return name.includes(t);})){seen.add(slug);local.push({slug:slug,name:prettify(slug),glyph:"tv",countryCode:""});if(local.length>=120)break;}}
     const combined=remote.concat(local);return pagePayload(combined,page,combined.length,'Search: "'+q+'"');
   }
   if(category&&safe.test(category)){
     const html=await upstream("/tv-by-category/"+encodeURIComponent(category)+(page>1?"?page="+page:""));
-    const rsc=decodeRsc(html),channels=extractChannels(rsc),cats=await categories().catch(function(){return [];});
+    const rsc=decodeRsc(html),channels=extractChannels(rsc);
+    if(!rsc || (!channels.length&&page===1)) throw new Error("Category page returned no parsable channel entries for "+category);
+    const cats=await categories().catch(function(){return [];});
     const cat=cats.find(function(x){return x.slug===category;});
     return {channels:channels,page:page,totalPages:Math.max(page,extractMaxPage(rsc)),total:cat?cat.count:channels.length,label:cat?cat.name+" Channels":prettify(category)};
   }
   if(country&&safe.test(country)){
     const html=await upstream("/tv-by-country/"+encodeURIComponent(country)+(page>1?"?page="+page:""));
     const rsc=decodeRsc(html),channels=extractChannels(rsc);
+    if(!rsc || (!channels.length&&page===1)) throw new Error("Country page returned no parsable channel entries for "+country);
     if(country==="uganda"&&page===1){
       const names=new Set(channels.map(function(c){return c.name.toLowerCase();})),slugs=new Set(channels.map(function(c){return c.slug;}));
       CUSTOM.forEach(function(c){if(!slugs.has(c.slug)&&!names.has(c.name.toLowerCase()))channels.unshift({slug:c.slug,name:c.name,glyph:c.glyph,countryCode:"UG",countryName:"Uganda"});});
@@ -275,7 +278,9 @@ async function channelList(url){
   }
   if(language&&safe.test(language)){
     const html=await upstream("/tv-by-language/"+encodeURIComponent(language)+(page>1?"?page="+page:""));
-    const rsc=decodeRsc(html),channels=extractChannels(rsc),langs=await languages().catch(function(){return [];});
+    const rsc=decodeRsc(html),channels=extractChannels(rsc);
+    if(!rsc || (!channels.length&&page===1)) throw new Error("Language page returned no parsable channel entries for "+language);
+    const langs=await languages().catch(function(){return [];});
     const item=langs.find(function(x){return x.slug===language;});
     return {channels:channels,page:page,totalPages:Math.max(page,extractMaxPage(rsc)),total:item?item.count:channels.length,label:item?item.name+" Channels":prettify(language)};
   }
