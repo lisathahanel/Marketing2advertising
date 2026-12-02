@@ -508,7 +508,13 @@ export default function App() {
           const cachedRaw = localStorage.getItem(BOOTSTRAP_CACHE_KEY);
           if (cachedRaw) {
             const cachedData = JSON.parse(cachedRaw) as BootstrapData;
-            if (!Array.isArray(cachedData.featured) || !Array.isArray(cachedData.regions) || !Array.isArray(cachedData.categories)) {
+            if (
+              !Array.isArray(cachedData.featured) ||
+              cachedData.featured.length === 0 ||
+              !Array.isArray(cachedData.regions) ||
+              cachedData.regions.length === 0 ||
+              !Array.isArray(cachedData.categories)
+            ) {
               throw new Error('Saved TV catalogue is incomplete');
             }
             setBootstrap(cachedData);
