@@ -43,7 +43,7 @@ export function AdSenseBanner(_props: AdSenseBannerProps) {
   return (
     <aside
       aria-label="Advertisement"
-      className="mt-4 w-full max-w-full rounded-xl border border-[#162844] bg-[#07101F] px-3 py-2.5 sm:px-4 sm:py-3"
+      className="mt-4 block w-full min-w-0 max-w-full overflow-visible rounded-xl border border-[#162844] bg-[#07101F] px-3 py-2.5 sm:px-4 sm:py-3"
     >
       <div className="mb-1.5 flex items-center justify-between">
         <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-[#6682A8]">
@@ -51,11 +51,11 @@ export function AdSenseBanner(_props: AdSenseBannerProps) {
         </span>
       </div>
 
-      <div className="flex min-h-[90px] w-full min-w-0 items-center justify-center sm:min-h-[100px] md:min-h-[110px]">
+      <div className="block min-h-[250px] w-full min-w-0 overflow-visible">
         <ins
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: 'block' }}
+          style={{ display: 'block', width: '100%', minHeight: '250px' }}
           data-ad-client="ca-pub-2269884583846743"
           data-ad-slot="2906167922"
           data-ad-format="auto"
