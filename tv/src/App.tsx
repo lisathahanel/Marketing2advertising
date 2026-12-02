@@ -339,8 +339,8 @@ export default function App() {
     }
 
     try {
-      const res = await fetch(`/api/m2a/channels/${encodeURIComponent(ch.slug)}`);
-      const data = (await res.json()) as ChannelDetail & { error?: string };
+      const res = await fetch(`/api/m2a/channels/${encodeURIComponent(ch.slug)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const data = await readApiJson<ChannelDetail & { error?: string }>(res);
       if (!res.ok) {
         throw new Error(data.error || 'Could not load broadcast streams.');
       }
@@ -359,8 +359,8 @@ export default function App() {
     setStreamLoading(true);
     setStreamError(null);
     try {
-      const res = await fetch('/api/m2a/random');
-      const data = (await res.json()) as ChannelDetail & { error?: string };
+      const res = await fetch('/api/m2a/random', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const data = await readApiJson<ChannelDetail & { error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not find a live channel.');
       const summary: ChannelSummary = {
         slug: data.slug,
