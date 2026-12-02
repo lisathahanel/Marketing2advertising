@@ -58,14 +58,17 @@ export default defineConfig(() => {
               urlPattern: /\/api\/m2a\/(bootstrap|channels(\?.*)?)$/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'm2a-directory-cache',
+                cacheName: 'm2a-directory-cache-v2',
                 networkTimeoutSeconds: 5,
                 expiration: {
                   maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
+                  headers: {
+                    'content-type': 'application/json; charset=utf-8',
+                  },
                 },
               },
             },
