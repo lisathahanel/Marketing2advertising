@@ -1299,9 +1299,6 @@ export default function App() {
           {stageMode !== 'multiview' && stageMode !== 'offline' && activeChannel && (
             <div ref={stageRef}>
               <div ref={stageAnchorRef} className="min-w-0">
-                {!(isHomeStep && effectivePip) && (
-                  <AdSenseBanner rotationKey={activeChannel.slug} />
-                )}
                 <VideoPlayer
                   channel={activeChannel}
                   channelNumber={activeChannelNumber}
@@ -1333,6 +1330,10 @@ export default function App() {
                   onNextChannel={() => handleStepChannel(1)}
                   onRetry={() => void tuneChannel(activeChannel)}
                 />
+
+                {!(isHomeStep && effectivePip) && (
+                  <AdSenseBanner rotationKey={activeChannel.slug} />
+                )}
 
                 {stageMode === 'single' && !isHomeStep && effectivePip && (
                   <div className="aspect-video w-full rounded-xl border border-dashed border-[#1E355C] bg-[#071122] flex flex-col items-center justify-center p-6 text-center">
