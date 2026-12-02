@@ -96,6 +96,23 @@ jobs:
           test -s firimu/public/tv/index.html
           echo "TV app and dedicated /tv/sitemap.xml verified for /tv/ and /firimu/tv/."
 
+      - name: Diagnose public Blogger feed access
+        run: |
+          set +e
+          for host in www.marketing2advertising.com marketing2advertising.com; do
+            for label in nakamovies nakaseries; do
+              url="https://${host}/feeds/posts/default/-/${label}?alt=json&max-results=1"
+              echo "Checking ${url}"
+              curl -L -sS --max-time 20 -o /tmp/blogger-feed-body -w 'HTTP %{http_code} | content-type %{content_type} | final %{url_effective}\\n' \\
+                -H 'Accept: application/json, text/javascript, */*; q=0.01' \\
+                -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' \\
+                -H 'Referer: https://www.marketing2advertising.com/' \\
+                "${url}"
+              head -c 180 /tmp/blogger-feed-body | tr '\\n' ' '
+              echo
+            done
+          done
+
       - name: Build and publish the new Firimu application
         run: |
           set -eu
