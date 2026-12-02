@@ -1149,6 +1149,7 @@ async function startServer() {
         const html = await fetchUpstreamText(`/tv-by-category/${category}${page > 1 ? `?page=${page}` : ''}`);
         const rsc = decodeRscChunks(html);
         const channels = extractChannelsFromRsc(rsc);
+        if (!rsc || (!channels.length && page === 1)) throw new Error(`Category page returned no parsable channel entries for ${category}`);
         rememberChannels(channels);
         const totalPages = extractMaxPage(rsc);
         const cats = await parseCategories().catch(() => []);
@@ -1172,6 +1173,7 @@ async function startServer() {
         const html = await fetchUpstreamText(`/tv-by-country/${country}${page > 1 ? `?page=${page}` : ''}`);
         const rsc = decodeRscChunks(html);
         const channels = extractChannelsFromRsc(rsc);
+        if (!rsc || (!channels.length && page === 1)) throw new Error(`Country page returned no parsable channel entries for ${country}`);
         if (country === 'uganda' && page === 1) {
           const existingNames = new Set(channels.map((c) => c.name.trim().toLowerCase()));
           const existingSlugs = new Set(channels.map((c) => c.slug));
@@ -1213,6 +1215,7 @@ async function startServer() {
         const html = await fetchUpstreamText(`/tv-by-language/${language}${page > 1 ? `?page=${page}` : ''}`);
         const rsc = decodeRscChunks(html);
         const channels = extractChannelsFromRsc(rsc);
+        if (!rsc || (!channels.length && page === 1)) throw new Error(`Language page returned no parsable channel entries for ${language}`);
         rememberChannels(channels);
         const totalPages = extractMaxPage(rsc);
         const langs = await parseLanguages().catch(() => []);
