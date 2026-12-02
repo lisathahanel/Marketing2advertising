@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 declare global {
   interface Window {
@@ -10,77 +10,21 @@ interface AdSenseBannerProps {
   rotationKey?: string;
 }
 
-type SizeBucket = 'xs' | 'sm' | 'md' | 'lg';
-
-function getSizeBucket(width: number): SizeBucket {
-  if (width < 380) return 'xs';
-  if (width < 640) return 'sm';
-  if (width < 1024) return 'md';
-  return 'lg';
-}
-
 const ADSENSE_SCRIPT_SRC =
   'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2269884583846743';
 
-export function AdSenseBanner({ rotationKey = 'default' }: AdSenseBannerProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+export function AdSenseBanner(_props: AdSenseBannerProps) {
   const insRef = useRef<HTMLModElement | null>(null);
-  const [sizeBucket, setSizeBucket] = useState<SizeBucket>(() =>
-    typeof window !== 'undefined' ? getSizeBucket(window.innerWidth) : 'lg'
-  );
-  const [rotationTick, setRotationTick] = useState(0);
-
-  // Track responsive container width across all screen sizes and orientation changes
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const updateBucket = (width: number) => {
-      if (width <= 0) return;
-      const next = getSizeBucket(width);
-      setSizeBucket((prev) => (prev === next ? prev : next));
-    };
-
-    updateBucket(el.clientWidth || window.innerWidth);
-
-    if (typeof ResizeObserver !== 'undefined') {
-      let timer: ReturnType<typeof setTimeout> | null = null;
-      const observer = new ResizeObserver((entries) => {
-        const width = entries[0]?.contentRect.width;
-        if (!width) return;
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => updateBucket(width), 250);
-      });
-      observer.observe(el);
-      return () => {
-        if (timer) clearTimeout(timer);
-        observer.disconnect();
-      };
-    }
-
-    const onResize = () => updateBucket(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  // Periodic rotation while viewing so responsive units refresh cleanly
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        setRotationTick((t) => t + 1);
-      }
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const adInstanceKey = `${rotationKey}-${sizeBucket}-${rotationTick}`;
 
   useEffect(() => {
-    // Ensure AdSense script exists if head script was deferred
-    if (
-      typeof document !== 'undefined' &&
-      !document.querySelector(`script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]`)
-    ) {
+    const insEl = insRef.current;
+    if (!insEl) return;
+
+    // The script is normally loaded once from tv/index.html. Keep a fallback
+    // for routes or embeds where the document-level script is not present.
+    const scriptSelector =
+      'script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]';
+    if (!document.querySelector(scriptSelector)) {
       const script = document.createElement('script');
       script.async = true;
       script.src = ADSENSE_SCRIPT_SRC;
@@ -88,26 +32,41 @@ export function AdSenseBanner({ rotationKey = 'default' }: AdSenseBannerProps) {
       document.head.appendChild(script);
     }
 
-    const insEl = insRef.current;
-    if (!insEl) return;
-    if (insEl.getAttribute('data-adsbygoogle-status')) return;
+    // React StrictMode can run effects more than once in development. Mark
+    // this specific <ins> before pushing so it can never be queued twice.
+    if (
+      insEl.getAttribute('data-adsbygoogle-status') ||
+      insEl.getAttribute('data-m2a-ads-requested') === 'true'
+    ) {
+      return;
+    }
 
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      if (!insEl.isConnected) return;
+      if (
+        insEl.getAttribute('data-adsbygoogle-status') ||
+        insEl.getAttribute('data-m2a-ads-requested') === 'true'
+      ) {
+        return;
+      }
+
+      insEl.setAttribute('data-m2a-ads-requested', 'true');
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
-      } catch {
-        // Ignore duplicate or blocked ad-blocker push errors
+      } catch (error) {
+        // Do not silently retry a failed request and create duplicate slots.
+        insEl.setAttribute('data-m2a-ads-error', 'true');
+        console.warn('M2A TV AdSense request failed:', error);
       }
-    }, 60);
+    }, 100);
 
-    return () => clearTimeout(timer);
-  }, [adInstanceKey]);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <aside
-      ref={containerRef}
       aria-label="Advertisement"
-      className="mt-4 w-full max-w-full rounded-xl border border-[#162844] bg-[#07101F] px-3 py-2.5 sm:px-4 sm:py-3 overflow-hidden"
+      className="mt-4 w-full max-w-full rounded-xl border border-[#162844] bg-[#07101F] px-3 py-2.5 sm:px-4 sm:py-3"
     >
       <div className="mb-1.5 flex items-center justify-between">
         <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-[#6682A8]">
@@ -115,12 +74,11 @@ export function AdSenseBanner({ rotationKey = 'default' }: AdSenseBannerProps) {
         </span>
       </div>
 
-      <div className="w-full min-h-[90px] sm:min-h-[100px] md:min-h-[110px] flex items-center justify-center overflow-hidden">
+      <div className="flex min-h-[90px] w-full min-w-0 items-center justify-center sm:min-h-[100px] md:min-h-[110px]">
         <ins
-          key={adInstanceKey}
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: 'block', width: '100%' }}
+          style={{ display: 'block', width: '100%', maxWidth: '100%', minWidth: 0 }}
           data-ad-client="ca-pub-2269884583846743"
           data-ad-slot="2906167922"
           data-ad-format="auto"
