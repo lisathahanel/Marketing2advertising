@@ -59,15 +59,42 @@ function json(data,status,extra){
   if(extra) new Headers(extra).forEach(function(v,k){headers.set(k,v);});
   return new Response(JSON.stringify(data),{status:status||200,headers:headers});
 }
+function sharedCacheKey(key){
+  return new Request("https://m2a-tv-cache.invalid/"+encodeURIComponent(key));
+}
+async function readSharedCache(key){
+  try{
+    if(typeof caches==="undefined"||!caches.default)return null;
+    const response=await caches.default.match(sharedCacheKey(key));
+    if(!response)return null;
+    const entry=await response.json();
+    return entry&&entry.value!==undefined&&Number.isFinite(entry.until)?entry:null;
+  }catch{return null;}
+}
+async function writeSharedCache(key,entry,ttl){
+  try{
+    if(typeof caches==="undefined"||!caches.default)return;
+    await caches.default.put(sharedCacheKey(key),new Response(JSON.stringify(entry),{
+      headers:{
+        "Content-Type":"application/json; charset=utf-8",
+        "Cache-Control":"public, max-age="+Math.ceil((ttl+STALE_GRACE_MS)/1000)
+      }
+    }));
+  }catch{}
+}
 async function cached(key,ttl,loader){
-  const now=Date.now(),item=memory.get(key);
+  const now=Date.now();
+  let item=memory.get(key);
+  if(!item){item=await readSharedCache(key);if(item)memory.set(key,item);}
   if(item && now<item.until) return item.value;
   if(inflight.has(key)) return inflight.get(key);
   const task=(async function(){
     try{
       const value=await loader();
       if(value==null || (Array.isArray(value)&&value.length===0)) throw new Error("Upstream returned an empty "+key+" result");
-      memory.set(key,{value:value,until:Date.now()+ttl,staleUntil:Date.now()+ttl+STALE_GRACE_MS});
+      const entry={value:value,until:Date.now()+ttl,staleUntil:Date.now()+ttl+STALE_GRACE_MS};
+      memory.set(key,entry);
+      await writeSharedCache(key,entry,ttl);
       return value;
     }catch(error){
       if(item && now<(item.staleUntil||item.until+STALE_GRACE_MS)) return item.value;
