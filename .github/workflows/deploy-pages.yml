@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '13 * * * *'
 
 permissions:
   contents: read
@@ -98,6 +100,7 @@ jobs:
         run: |
           set -eu
           cd firimu
+          node scripts/generate-sitemap.mjs
           bun install --frozen-lockfile
           bun run build
           cd ..
