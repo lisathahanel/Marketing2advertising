@@ -295,15 +295,15 @@ jobs:
         working-directory: tttt3333-main
         run: bun run build
 
-      - name: Deploy homepage API Worker routes
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        working-directory: tttt3333-main
-        run: bunx wrangler deploy --config wrangler.production.jsonc
-
       - name: Deploy the M2A TV API Worker
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: tv
         run: bunx wrangler deploy --config wrangler.jsonc
+
+      - name: Deploy homepage API Worker routes
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: tttt3333-main
+        run: bunx wrangler deploy --config wrangler.production.jsonc
 
       - name: Require Cloudflare deployment credentials
         if: env.CLOUDFLARE_API_TOKEN == ''
