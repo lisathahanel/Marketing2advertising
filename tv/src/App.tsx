@@ -1299,6 +1299,9 @@ export default function App() {
           {stageMode !== 'multiview' && stageMode !== 'offline' && activeChannel && (
             <div ref={stageRef}>
               <div ref={stageAnchorRef} className="min-w-0">
+                {!(isHomeStep && effectivePip) && (
+                  <AdSenseBanner rotationKey={activeChannel.slug} />
+                )}
                 <VideoPlayer
                   channel={activeChannel}
                   channelNumber={activeChannelNumber}
@@ -1352,9 +1355,6 @@ export default function App() {
                 )}
               </div>
 
-              {!(isHomeStep && effectivePip) && (
-                <AdSenseBanner rotationKey={activeChannel.slug} />
-              )}
             </div>
           )}
 
