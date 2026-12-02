@@ -66,6 +66,28 @@ const BOUQUET_TABS: Array<{ id: string; label: string; category?: string; collec
   { id: 'entertainment', label: 'Entertainment', category: 'entertainment' },
 ];
 
+async function readApiJson<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get('content-type') || '';
+  const body = await response.text();
+  if (!contentType.toLowerCase().includes('application/json')) {
+    const preview = body.replace(/\s+/g, ' ').slice(0, 180);
+    throw new Error(`TV API returned non-JSON content (HTTP ${response.status}). ${preview || 'Check the API worker route.'}`);
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    throw new Error(`TV API returned invalid JSON (HTTP ${response.status}).`);
+  }
+  if (!response.ok) {
+    const detail = payload && typeof payload === 'object'
+      ? String((payload as { detail?: string; error?: string }).detail || (payload as { error?: string }).error || '')
+      : '';
+    throw new Error(detail || `TV API request failed (HTTP ${response.status}).`);
+  }
+  return payload as T;
+}
+
 function loadStoredChannels(key: string): ChannelSummary[] {
   try {
     const raw = localStorage.getItem(key);
@@ -124,6 +146,8 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [directoryData, setDirectoryData] = useState<ChannelListResponse | null>(null);
   const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const [directoryRetry, setDirectoryRetry] = useState(0);
 
   const [searchInput, setSearchInput] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -420,11 +444,8 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setBootstrapLoading(true);
-    fetch('/api/m2a/bootstrap')
-      .then((r) => {
-        if (!r.ok) throw new Error('Unable to fetch broadcast directory');
-        return r.json();
-      })
+    fetch('/api/m2a/bootstrap', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then((r) => readApiJson<BootstrapData>(r))
       .then((data: BootstrapData) => {
         if (cancelled) return;
         setBootstrap(data);
@@ -486,8 +507,12 @@ export default function App() {
         try {
           const cachedRaw = localStorage.getItem(BOOTSTRAP_CACHE_KEY);
           if (cachedRaw) {
-            setBootstrap(JSON.parse(cachedRaw) as BootstrapData);
-            setBootstrapError(null);
+            const cachedData = JSON.parse(cachedRaw) as BootstrapData;
+            if (!Array.isArray(cachedData.featured) || !Array.isArray(cachedData.regions) || !Array.isArray(cachedData.categories)) {
+              throw new Error('Saved TV catalogue is incomplete');
+            }
+            setBootstrap(cachedData);
+            setBootstrapError('Live TV catalogue is temporarily unavailable. Showing your last saved catalogue.');
             return;
           }
         } catch {
@@ -543,6 +568,7 @@ export default function App() {
 
     let cancelled = false;
     setDirectoryLoading(true);
+    setDirectoryError(null);
     const params = new URLSearchParams();
     params.set('page', String(page));
 
@@ -552,23 +578,15 @@ export default function App() {
     else if (filter.type === 'language') params.set('language', filter.value);
     else params.set('collection', filter.value);
 
-    fetch(`/api/m2a/channels?${params.toString()}`)
-      .then((r) => {
-        if (!r.ok) throw new Error('Failed to load channels');
-        return r.json();
-      })
+    fetch(`/api/m2a/channels?${params.toString()}`, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then((r) => readApiJson<ChannelListResponse>(r))
       .then((data: ChannelListResponse) => {
         if (!cancelled) setDirectoryData(data);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
-          setDirectoryData({
-            channels: [],
-            page: 1,
-            totalPages: 1,
-            total: 0,
-            label: 'Channel Directory',
-          });
+          setDirectoryError(err instanceof Error ? err.message : 'Unable to load the channel directory.');
+          setDirectoryData(null);
         }
       })
       .finally(() => {
@@ -578,7 +596,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [filter, page, favorites, recent]);
+  }, [filter, page, favorites, recent, directoryRetry]);
 
   const countryToRegionMap = useMemo(() => {
     const map = new Map<string, CountryRegion>();
@@ -1728,7 +1746,15 @@ export default function App() {
               </div>
             )}
 
-            {!directoryLoading && directoryData && displayedDirectoryChannels.length === 0 && (
+            {!directoryLoading && directoryError && (
+              <div role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 py-6 px-6 text-center">
+                <p className="font-display text-base font-semibold text-amber-200 mb-2">Channel catalogue temporarily unavailable</p>
+                <p className="text-sm text-[#C5D4E8]">{directoryError}</p>
+                <button type="button" onClick={() => setDirectoryRetry((value) => value + 1)} className="mt-4 rounded-lg bg-[#0099FF] px-4 py-2 text-xs font-semibold text-white">Retry</button>
+              </div>
+            )}
+
+            {!directoryLoading && !directoryError && directoryData && displayedDirectoryChannels.length === 0 && (
               <div className="rounded-xl border border-[#182B49] bg-[#0A1426] py-14 px-6 text-center">
                 <p className="font-display text-base font-semibold text-white mb-1">
                   No matching channels found
