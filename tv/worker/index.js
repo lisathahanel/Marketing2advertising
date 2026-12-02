@@ -7,6 +7,8 @@ const HEADERS = {
   "Origin": UPSTREAM
 };
 const memory = new Map();
+const inflight = new Map();
+const STALE_GRACE_MS = 24 * 60 * 60 * 1000;
 const POPULAR = [
   ["premier-sports","Premier Sports","sports","GB","Sports","Live football and major UK sport"],
   ["eurosport-1-uk","Eurosport 1","sports","GB","Sports","European sport and live events"],
@@ -58,20 +60,38 @@ function json(data,status,extra){
   return new Response(JSON.stringify(data),{status:status||200,headers:headers});
 }
 async function cached(key,ttl,loader){
-  const item=memory.get(key);
-  if(item && Date.now()<item.until) return item.value;
-  const value=await loader();
-  memory.set(key,{value:value,until:Date.now()+ttl});
-  return value;
+  const now=Date.now(),item=memory.get(key);
+  if(item && now<item.until) return item.value;
+  if(inflight.has(key)) return inflight.get(key);
+  const task=(async function(){
+    try{
+      const value=await loader();
+      if(value==null || (Array.isArray(value)&&value.length===0)) throw new Error("Upstream returned an empty "+key+" result");
+      memory.set(key,{value:value,until:Date.now()+ttl,staleUntil:Date.now()+ttl+STALE_GRACE_MS});
+      return value;
+    }catch(error){
+      if(item && now<(item.staleUntil||item.until+STALE_GRACE_MS)) return item.value;
+      throw error;
+    }finally{inflight.delete(key);}
+  })();
+  inflight.set(key,task);
+  return task;
 }
 async function upstream(path,timeout){
-  const controller=new AbortController();
-  const timer=setTimeout(function(){controller.abort();},timeout||12000);
-  try{
-    const response=await fetch(UPSTREAM+path,{headers:HEADERS,signal:controller.signal});
-    if(!response.ok) throw new Error("Upstream HTTP "+response.status);
-    return await response.text();
-  }finally{clearTimeout(timer);}
+  let lastError;
+  for(let attempt=0;attempt<2;attempt++){
+    const controller=new AbortController();
+    const timer=setTimeout(function(){controller.abort();},timeout||12000);
+    try{
+      const response=await fetch(UPSTREAM+path,{headers:HEADERS,signal:controller.signal,redirect:"follow"});
+      if(!response.ok) throw new Error("Upstream HTTP "+response.status+" for "+path);
+      const text=await response.text();
+      if(!text || /Just a moment|cf-chl-|Attention Required|Enable JavaScript and cookies/i.test(text)) throw new Error("Upstream returned a security challenge or empty page for "+path);
+      return text;
+    }catch(error){lastError=error;if(attempt===0) await new Promise(function(resolve){setTimeout(resolve,250);});}
+    finally{clearTimeout(timer);}
+  }
+  throw lastError||new Error("Upstream request failed for "+path);
 }
 function decodeRsc(html){
   return Array.from(html.matchAll(/self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g),function(m){return m[1];})
@@ -118,20 +138,23 @@ function extractOnNow(rsc){
 }
 async function categories(){
   return cached("categories",3600000,async function(){
-    const rsc=decodeRsc(await upstream("/tv-by-category"));
+    const categoryHtml=await upstream("/tv-by-category"),rsc=decodeRsc(categoryHtml);
+    if(!rsc) throw new Error("Category page contained no Next.js catalogue data");
     const out=[],seen=new Set();
     const re=/"href":"\/tv-by-category\/([a-z0-9-]+)"[\s\S]{0,1600}?"children":"([^"]+)"[\s\S]{0,160}?"children":"(\d[\d,]*)\s+channels"/g;
     let m;
     while((m=re.exec(rsc))!==null){if(seen.has(m[1]))continue;seen.add(m[1]);out.push({slug:m[1],name:m[2],count:parseInt(m[3].replace(/,/g,""),10)||0});}
+    if(!out.length) throw new Error("Category catalogue parser found no categories");
     return out;
   });
 }
 async function regions(){
   return cached("regions",3600000,async function(){
-    const rsc=decodeRsc(await upstream("/tv-by-country"));
+    const countryHtml=await upstream("/tv-by-country"),rsc=decodeRsc(countryHtml);
+    if(!rsc) throw new Error("Country page contained no Next.js catalogue data");
     let idx=rsc.indexOf('"continents":['),prefix='"continents":'.length;
     if(idx<0){idx=rsc.indexOf('"regions":[');prefix='"regions":'.length;}
-    if(idx<0)return [];
+    if(idx<0)throw new Error("Country page did not contain a regions list");
     const start=idx+prefix;let depth=0,end=-1,inside=false,escaped=false;
     for(let i=start;i<rsc.length;i++){
       const ch=rsc[i];
@@ -142,16 +165,18 @@ async function regions(){
       if(ch==="[")depth++;
       if(ch==="]"){depth--;if(depth===0){end=i+1;break;}}
     }
-    if(end<0)return [];
-    try{return JSON.parse(rsc.slice(start,end));}catch{return [];}
+    if(end<0)throw new Error("Country catalogue data was incomplete");
+    try{const parsed=JSON.parse(rsc.slice(start,end));if(!Array.isArray(parsed)||!parsed.length)throw new Error("Country catalogue was empty");return parsed;}catch(error){throw new Error("Could not parse country catalogue: "+(error instanceof Error?error.message:"invalid data"));}
   });
 }
 async function languages(){
   return cached("languages",3600000,async function(){
     const html=await upstream("/tv-by-language"),out=[],seen=new Set();
+    if(/Just a moment|cf-chl-|Attention Required/i.test(html)) throw new Error("Language catalogue returned a security challenge");
     const re=/href="\/tv-by-language\/([a-z0-9-]+)"[^>]*><span[^>]*>([^<]+)<\/span><span[^>]*>([\d,]+)<\/span><\/a>/g;
     let m;
     while((m=re.exec(html))!==null){if(seen.has(m[1]))continue;seen.add(m[1]);out.push({slug:m[1],name:m[2].trim(),count:parseInt(m[3].replace(/,/g,""),10)||0});}
+    if(!out.length) throw new Error("Language catalogue parser found no languages");
     return out;
   });
 }
@@ -160,7 +185,8 @@ async function catalog(){
     const xml=await upstream("/sitemap/channels/0.xml",20000),out=[];
     const re=/<loc>https:\/\/[^/]+\/watch\/([^<]+)<\/loc>/g;let m;
     while((m=re.exec(xml))!==null)out.push(m[1]);
-    return out;
+    if(!out.length) throw new Error("Channel sitemap parser found no channel URLs");
+    return Array.from(new Set(out));
   });
 }
 async function bootstrap(){
@@ -172,9 +198,11 @@ async function bootstrap(){
       languages().catch(function(){return []}),catalog().catch(function(){return []})
     ]);
     const live=decodeRsc(results[0]),featured=extractChannels(live);
+    const totalMarker=live.match(/"totalChannels":(\d+),"totalCountries":(\d+)/);
+    if(!live || (!featured.length&&!totalMarker)) throw new Error("Live TV page contained no usable channel data; upstream markup may have changed");
     const trending=results[1]?extractChannels(decodeRsc(results[1])):[];
     const newChannels=results[2]?extractChannels(decodeRsc(results[2])):[];
-    const total=live.match(/"totalChannels":(\d+),"totalCountries":(\d+)/);
+    const total=totalMarker;
     return {
       totalChannels:Math.max(total?Number(total[1]):0,results[6].length),
       totalCountries:total?Number(total[2]):results[4].reduce(function(n,r){return n+(r.countries||[]).length;},0),
