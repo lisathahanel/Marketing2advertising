@@ -653,7 +653,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith('/api/m2a/')) {
-      if (!env.TV_API) return jsonResponse({ error: 'TV API service binding is unavailable.' }, 503);
+      if (!env.TV_API) return jsonResponse({ error: 'TV API service binding is unavailable.' }, 503, {});
       return env.TV_API.fetch(request);
     }
 
