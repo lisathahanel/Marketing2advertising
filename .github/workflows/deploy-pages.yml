@@ -8,7 +8,7 @@ on:
     - cron: '13 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -101,6 +101,13 @@ jobs:
           set -eu
           cd firimu
           node scripts/generate-sitemap.mjs
+          git add public/sitemap.xml
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update Firimu sitemap from Blogger"
+            git push origin HEAD:main
+          fi
           bun install --frozen-lockfile
           bun run build
           cd ..
