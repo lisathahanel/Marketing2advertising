@@ -10,9 +10,11 @@ interface AdSenseBannerProps {
   rotationKey?: string;
 }
 
-const ADSENSE_SCRIPT_SRC =
-  'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2269884583846743';
-
+/**
+ * The AdSense library is loaded once in tv/index.html.
+ * This component renders the "Vertical New" responsive ad unit and queues
+ * one request for this specific <ins> element.
+ */
 export function AdSenseBanner(_props: AdSenseBannerProps) {
   const insRef = useRef<HTMLModElement | null>(null);
 
@@ -20,20 +22,7 @@ export function AdSenseBanner(_props: AdSenseBannerProps) {
     const insEl = insRef.current;
     if (!insEl) return;
 
-    // The script is normally loaded once from tv/index.html. Keep a fallback
-    // for routes or embeds where the document-level script is not present.
-    const scriptSelector =
-      'script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]';
-    if (!document.querySelector(scriptSelector)) {
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = ADSENSE_SCRIPT_SRC;
-      script.crossOrigin = 'anonymous';
-      document.head.appendChild(script);
-    }
-
-    // React StrictMode can run effects more than once in development. Mark
-    // this specific <ins> before pushing so it can never be queued twice.
+    // Prevent duplicate requests if React re-runs effects in development.
     if (
       insEl.getAttribute('data-adsbygoogle-status') ||
       insEl.getAttribute('data-m2a-ads-requested') === 'true'
@@ -41,26 +30,14 @@ export function AdSenseBanner(_props: AdSenseBannerProps) {
       return;
     }
 
-    const timer = window.setTimeout(() => {
-      if (!insEl.isConnected) return;
-      if (
-        insEl.getAttribute('data-adsbygoogle-status') ||
-        insEl.getAttribute('data-m2a-ads-requested') === 'true'
-      ) {
-        return;
-      }
+    insEl.setAttribute('data-m2a-ads-requested', 'true');
 
-      insEl.setAttribute('data-m2a-ads-requested', 'true');
-      try {
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-      } catch (error) {
-        // Do not silently retry a failed request and create duplicate slots.
-        insEl.setAttribute('data-m2a-ads-error', 'true');
-        console.warn('M2A TV AdSense request failed:', error);
-      }
-    }, 100);
-
-    return () => window.clearTimeout(timer);
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (error) {
+      insEl.removeAttribute('data-m2a-ads-requested');
+      console.error('M2A TV AdSense request failed:', error);
+    }
   }, []);
 
   return (
@@ -78,7 +55,7 @@ export function AdSenseBanner(_props: AdSenseBannerProps) {
         <ins
           ref={insRef}
           className="adsbygoogle"
-          style={{ display: 'block', width: '100%', maxWidth: '100%', minWidth: 0 }}
+          style={{ display: 'block' }}
           data-ad-client="ca-pub-2269884583846743"
           data-ad-slot="2906167922"
           data-ad-format="auto"
