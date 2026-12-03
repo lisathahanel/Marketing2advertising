@@ -7,6 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    base: '/vidoes/',
     plugins: [
       react(),
       tailwindcss(),
@@ -23,7 +24,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: '/vidoes/',
           name: 'marketing2advertising',
           short_name: 'M2A',
           description:
@@ -31,29 +32,29 @@ export default defineConfig(() => {
           theme_color: '#0b0b0f',
           background_color: '#0b0b0f',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: '/vidoes/',
+          scope: '/vidoes/',
           icons: [
             {
-              src: '/icon.svg',
+              src: '/vidoes/icon.svg',
               sizes: 'any',
               type: 'image/svg+xml',
               purpose: 'any',
             },
             {
-              src: '/pwa-192x192.png',
+              src: '/vidoes/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/vidoes/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: '/vidoes/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
