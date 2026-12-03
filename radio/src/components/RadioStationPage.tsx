@@ -238,8 +238,8 @@ export function RadioStationPage({
           <img
             src={
               isPlaying
-                ? '/src/assets/images/vinyl_turntable_mix_1796278989091.jpg'
-                : '/src/assets/images/radio_studio_deck_1796278989035.jpg'
+                ? '/radio/src/assets/images/vinyl_turntable_mix_1796278989091.jpg'
+                : '/radio/src/assets/images/radio_studio_deck_1796278989035.jpg'
             }
             alt={`${station.name} studio deck`}
             className="w-full h-full object-cover"
