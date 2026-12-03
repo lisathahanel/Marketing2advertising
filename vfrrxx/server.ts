@@ -1,4 +1,5 @@
 import express from 'express';
+import type { Express } from 'express';
 import type { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -10,6 +11,9 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_CLOUDFLARE_WORKER = process.env.CLOUDFLARE_WORKER === 'true';
+
+export let workerApp: Express | null = null;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -743,6 +747,7 @@ async function resolveGameEmbed(game: GameRecordInternal): Promise<string | null
 async function createServer() {
   const app = express();
   app.use(express.json());
+  workerApp = app;
 
   // Pre-warm catalogs in background on boot
   void refreshRadioCatalog();
@@ -1189,8 +1194,10 @@ async function createServer() {
     }
   });
 
-  // Vite dev middleware or production static files
-  if (!IS_PROD) {
+  // Cloudflare Worker serves the frontend through GitHub Pages; this Worker handles API routes only.
+  if (IS_CLOUDFLARE_WORKER) {
+    app.get('*', (_req: Request, res: Response) => res.status(404).send('Not found'));
+  } else if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
@@ -1228,9 +1235,11 @@ async function createServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`marketing2advertising server listening on http://0.0.0.0:${PORT}`);
-  });
+  if (!IS_CLOUDFLARE_WORKER) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`marketing2advertising server listening on http://0.0.0.0:${PORT}`);
+    });
+  }
 }
 
 createServer().catch((err) => {
