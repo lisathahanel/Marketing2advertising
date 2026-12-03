@@ -1,6 +1,0 @@
-{
-  "name": "marketing2advertising",
-  "description": "All-in-one live FM radio tuner and instant browser arcade platform.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
