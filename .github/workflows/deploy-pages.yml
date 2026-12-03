@@ -313,15 +313,8 @@ jobs:
         working-directory: tttt3333-main
         run: bunx wrangler deploy --config wrangler.production.jsonc
 
-      - name: Install vfrrxx API dependencies
-        working-directory: vfrrxx
-        run: bun install
-
-      - name: Deploy vfrrxx radio and arcade API to Cloudflare Workers
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        working-directory: vfrrxx
-        run: bunx wrangler deploy --config wrangler.jsonc
-
+      # The existing vfrrxx API Worker and its /api/radio/* routes are already
+      # deployed separately. Do not reference the removed vfrrxx source folder.
       - name: Deploy the /radio/ SPA route to Cloudflare
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: radio
