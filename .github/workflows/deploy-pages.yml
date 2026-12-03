@@ -138,16 +138,19 @@ jobs:
           test -s dist/firimu/manifest.webmanifest
           echo "Firimu React app built and published under /firimu/."
 
-      - name: Publish independent Email Extractor app
+      - name: Build and publish independent Email Extractor app
         run: |
           set -eu
+          cd m2a-emailextractor
+          bun install --frozen-lockfile
+          bunx vite build --base=/m2a-emailextractor/ --outDir ../dist/m2a-emailextractor
+          cd ..
           test -s dist/m2a-emailextractor/index.html
           grep -Fq '<title>Email Extractor &amp; Address Validator — Free Online Email Tools</title>' dist/m2a-emailextractor/index.html
           grep -Fq 'id="root"' dist/m2a-emailextractor/index.html
-          grep -Eq '<script[^>]+type="module"[^>]+src="[^"]+\.js"' dist/m2a-emailextractor/index.html
-          grep -Eq '<link[^>]+href="[^"]+\.css"' dist/m2a-emailextractor/index.html
-          mkdir -p dist/m2a-emailextractor
-          cp m2a-emailextractor/public/favicon.ico dist/m2a-emailextractor/favicon.ico
+          grep -Eq 'src="/m2a-emailextractor/assets/[^"]+\.js"' dist/m2a-emailextractor/index.html
+          grep -Eq 'href="/m2a-emailextractor/assets/[^"]+\.css"' dist/m2a-emailextractor/index.html
+          cp m2a-emailextractor/favicon.ico dist/m2a-emailextractor/favicon.ico
           cat > dist/m2a-emailextractor.html <<'EOF'
           <!doctype html>
           <html lang="en">
@@ -165,20 +168,19 @@ jobs:
           </html>
           EOF
           test -s dist/m2a-emailextractor.html
-          echo "Complete independent Email Extractor app and legacy entry URL verified."
+          echo "Independent Email Extractor built with isolated /m2a-emailextractor/assets/ bundles."
 
       - name: Publish direct-load Email Extractor tool routes
         run: |
           set -eu
           for route in extractor pdf-jpg-extractor validator formatter domains sender; do
             mkdir -p "dist/m2a-emailextractor/$route"
-            sed -E 's#(src|href)="([^"]*/)?assets/#\1="/assets/#g' \
-              dist/m2a-emailextractor/index.html > "dist/m2a-emailextractor/$route/index.html"
+            cp dist/m2a-emailextractor/index.html "dist/m2a-emailextractor/$route/index.html"
             test -s "dist/m2a-emailextractor/$route/index.html"
-            grep -Eq 'src="/assets/[^"]+\.js"' "dist/m2a-emailextractor/$route/index.html"
-            grep -Eq 'href="/assets/[^"]+\.css"' "dist/m2a-emailextractor/$route/index.html"
+            grep -Eq 'src="/m2a-emailextractor/assets/[^"]+\.js"' "dist/m2a-emailextractor/$route/index.html"
+            grep -Eq 'href="/m2a-emailextractor/assets/[^"]+\.css"' "dist/m2a-emailextractor/$route/index.html"
           done
-          echo "All Email Extractor tool routes have direct-load entry pages and root-relative compiled assets."
+          echo "All Email Extractor tool routes use the isolated /m2a-emailextractor/assets/ bundle directory."
 
       - name: Publish independent M2A Bot app
         run: |
