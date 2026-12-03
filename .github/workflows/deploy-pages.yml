@@ -196,7 +196,7 @@ jobs:
           grep -Fq '/m2abot-main/terminal' dist/m2abot-main/index.html
           echo "Independent M2A Bot app and nested routes published."
 
-      - name: Build and overlay the new M2A homepage
+      - name: Build and publish the desktop video watchroom under /vidoes/
         working-directory: tttt3333-main
         run: |
           set -eu
@@ -207,35 +207,19 @@ jobs:
           test -d dist/assets
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
+          grep -Fq '/vidoes/assets/' dist/index.html
           cd ..
-          for asset in tttt3333-main/dist/assets/*; do
-            test -f "$asset" || continue
-            target="dist/assets/$(basename "$asset")"
-            if [ -e "$target" ]; then
-              echo "Asset filename collision: $target"
-              exit 1
-            fi
-          done
-          cp -a tttt3333-main/dist/assets/. dist/assets/
-          if [ -d tttt3333-main/dist/src ]; then
-            mkdir -p dist/src
-            while IFS= read -r -d '' asset; do
-              rel="${asset#tttt3333-main/dist/src/}"
-              if [ -e "dist/src/$rel" ]; then
-                echo "Source asset filename collision: dist/src/$rel"
-                exit 1
-              fi
-            done < <(find tttt3333-main/dist/src -type f -print0)
-            cp -a tttt3333-main/dist/src/. dist/src/
-          fi
-          cp -f tttt3333-main/dist/index.html dist/index.html
-          for file in sw.js manifest.webmanifest icon.svg apple-touch-icon.png pwa-192x192.png pwa-512x512.png pwa-maskable-512x512.png; do
-            if [ -f "tttt3333-main/dist/$file" ]; then
-              cp -f "tttt3333-main/dist/$file" "dist/$file"
-            fi
-          done
-          grep -Eq 'src="/assets/[^"]+\.js"' dist/index.html
-          grep -Eq 'href="/assets/[^"]+\.css"' dist/index.html
+          # Keep dist/index.html from the original root build. It is the old,
+          # mobile-friendly M2A app and remains the homepage on every device.
+          test -s dist/__m2a-mobile.html
+          test -s dist/index.html
+          mkdir -p dist/vidoes
+          cp -a tttt3333-main/dist/. dist/vidoes/
+          test -s dist/vidoes/index.html
+          test -s dist/vidoes/sw.js
+          test -s dist/vidoes/manifest.webmanifest
+          grep -Fq '/vidoes/assets/' dist/vidoes/index.html
+          grep -Fq 'https://marketing2advertising.com/vidoes/' dist/vidoes/index.html
           test -s dist/tv/index.html
           test -s dist/firimu/index.html
           test -s dist/games/index.html
@@ -258,8 +242,8 @@ jobs:
           EOF
           test -s dist/jobs/index.html
           test -s dist/CNAME || test -s CNAME
-          echo "New homepage overlaid; existing site routes and assets remain in the Pages output."
-
+          echo "Old mobile-friendly app retained at /; desktop video watchroom published at /vidoes/."
+          
       - name: Preserve custom domain
         run: |
           test -s CNAME
