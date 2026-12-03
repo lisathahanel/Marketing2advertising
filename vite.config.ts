@@ -18,7 +18,6 @@ export default defineConfig(() => ({
     rollupOptions: {
       input: {
         main: path.resolve(rootDir, 'index.html'),
-        emailExtractor: path.resolve(rootDir, 'm2a-emailextractor/index.html'),
         embed: path.resolve(rootDir, 'src/embed.tsx'),
       },
     },
