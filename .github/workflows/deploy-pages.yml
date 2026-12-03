@@ -252,8 +252,13 @@ jobs:
           cd radio
           bun install
           bun run build
+          # Start the same radio catalog service used by the app so the sitemap
+          # is generated from its complete station list, not a blocked public API.
+          PORT=3100 NODE_ENV=production bun run server.ts > "$RUNNER_TEMP/radio-catalog.log" 2>&1 &
+          RADIO_SERVER_PID=$!
           cd ..
-          node radio/scripts/generate-sitemap.mjs
+          trap 'kill "$RADIO_SERVER_PID" 2>/dev/null || true' EXIT
+          RADIO_API_URL=http://127.0.0.1:3100/api/radios node radio/scripts/generate-sitemap.mjs
           mkdir -p dist/radio
           cp -a radio/dist/. dist/radio/
           test -s dist/radio/index.html
@@ -261,8 +266,10 @@ jobs:
           test -s dist/radio/sw.js
           test -s dist/radio/manifest.webmanifest
           test -s dist/radio/sitemap.xml
-          grep -Fq 'https://marketing2advertising.com/radio/' dist/radio/sitemap.xml
-          echo "Radio app and dedicated /radio/sitemap.xml built and published."
+          grep -Fq 'https://marketing2advertising.com/radio/listen/rad-rx-radio' dist/radio/sitemap.xml
+          STATION_URL_COUNT=$(grep -c '<loc>https://marketing2advertising.com/radio/listen/' dist/radio/sitemap.xml)
+          test "$STATION_URL_COUNT" -gt 0
+          echo "Radio sitemap verified with $STATION_URL_COUNT individual station URLs."
 
       # vfrrxx remains a separate app source for the planned /radio/ section.
       # Do not copy its build into dist/: the original M2A app built above must
