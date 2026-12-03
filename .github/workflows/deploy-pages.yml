@@ -246,25 +246,9 @@ jobs:
           test -s dist/CNAME || test -s CNAME
           echo "Old mobile-friendly app retained at /; desktop video watchroom published at /vidoes/."
           
-      - name: Build vfrrxx as the new main homepage
-        run: |
-          set -eu
-          cd vfrrxx
-          bun install
-          bun run build
-          test -s dist/index.html
-          test -d dist/assets
-          cd ..
-          # Replace only the root app entry and its root-scoped assets.
-          # Keep all independent site sections, including /vidoes/, /tv/ and /firimu/.
-          rm -rf dist/assets
-          cp -a vfrrxx/dist/. dist/
-          test -s dist/index.html
-          test -s dist/sw.js
-          test -d dist/assets
-          grep -q 'Live Radio' dist/index.html
-          echo "vfrrxx is now the built root homepage; independent sections remain published."
-
+      # vfrrxx remains a separate app source for the planned /radio/ section.
+      # Do not copy its build into dist/: the original M2A app built above must
+      # remain at the domain root until the new main app is ready.
       - name: Preserve custom domain
         run: |
           test -s CNAME
