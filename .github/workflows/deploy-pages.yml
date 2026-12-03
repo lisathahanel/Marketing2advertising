@@ -246,6 +246,19 @@ jobs:
           test -s dist/CNAME || test -s CNAME
           echo "Old mobile-friendly app retained at /; desktop video watchroom published at /vidoes/."
           
+      - name: Build and publish the standalone Radio app under /radio/
+        run: |
+          set -eu
+          cd radio
+          bun install
+          bun run build -- --outDir ../dist/radio
+          cd ..
+          test -s dist/radio/index.html
+          grep -Fq '/radio/assets/' dist/radio/index.html
+          test -s dist/radio/sw.js
+          test -s dist/radio/manifest.webmanifest
+          echo "Radio app built and published under /radio/."
+
       # vfrrxx remains a separate app source for the planned /radio/ section.
       # Do not copy its build into dist/: the original M2A app built above must
       # remain at the domain root until the new main app is ready.
@@ -305,6 +318,11 @@ jobs:
       - name: Deploy vfrrxx radio and arcade API to Cloudflare Workers
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: vfrrxx
+        run: bunx wrangler deploy --config wrangler.jsonc
+
+      - name: Deploy the /radio/ SPA route to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: radio
         run: bunx wrangler deploy --config wrangler.jsonc
 
       - name: Require Cloudflare deployment credentials
