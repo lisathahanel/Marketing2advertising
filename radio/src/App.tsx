@@ -144,19 +144,16 @@ type RouteState =
   | { page: 'policy'; policy: PolicySlug };
 
 function parseRoute(pathname: string): RouteState {
-  const clean = pathname.replace(/\/+$/, '') || '/';
-  if (clean === '/radio') return { page: 'radio' };
-  if (clean === '/favorites') return { page: 'favorites' };
-  if (clean === '/install') return { page: 'install' };
-  if (clean === '/privacy-policy') return { page: 'policy', policy: 'privacy-policy' };
-  if (clean === '/terms-and-conditions') return { page: 'policy', policy: 'terms-and-conditions' };
-  if (clean === '/affiliate-disclosure') return { page: 'policy', policy: 'affiliate-disclosure' };
-  if (clean.startsWith('/radio/listen/')) {
-    const stationId = decodeURIComponent(clean.slice('/radio/listen/'.length));
-    if (stationId) return { page: 'listen', stationId };
-  }
-  if (clean.startsWith('/listen/')) {
-    const stationId = decodeURIComponent(clean.slice('/listen/'.length));
+  const clean = pathname.replace(/\\/+$/, '') || '/';
+  const appPath = clean === '/radio' ? '/' : clean.startsWith('/radio/') ? clean.slice('/radio'.length) : clean;
+  if (appPath === '/') return { page: 'radio' };
+  if (appPath === '/favorites') return { page: 'favorites' };
+  if (appPath === '/install') return { page: 'install' };
+  if (appPath === '/privacy-policy') return { page: 'policy', policy: 'privacy-policy' };
+  if (appPath === '/terms-and-conditions') return { page: 'policy', policy: 'terms-and-conditions' };
+  if (appPath === '/affiliate-disclosure') return { page: 'policy', policy: 'affiliate-disclosure' };
+  if (appPath.startsWith('/listen/')) {
+    const stationId = decodeURIComponent(appPath.slice('/listen/'.length));
     if (stationId) return { page: 'listen', stationId };
   }
   return { page: 'home' };
@@ -216,10 +213,15 @@ export default function App() {
   const navigate = useCallback((to: string) => {
     setMenuOpen(false);
     setMobileMenuOpen(false);
-    if (window.location.pathname !== to) {
-      window.history.pushState(null, '', to);
+    const target = to === '/' || to === '/radio'
+      ? '/radio/'
+      : to.startsWith('/radio/')
+        ? to
+        : `/radio${to.startsWith('/') ? to : `/${to}`}`;
+    if (window.location.pathname !== target) {
+      window.history.pushState(null, '', target);
     }
-    setRoute(parseRoute(to));
+    setRoute(parseRoute(target));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -652,12 +654,12 @@ export default function App() {
       updateDocumentSeo({
         title: 'Saved Radio Stations | marketing2advertising',
         description: 'Quick access to your bookmarked FM and digital radio stations on marketing2advertising.',
-        canonicalUrl: `${origin}/favorites`,
+        canonicalUrl: `${origin}/radio/favorites`,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Saved Radio Stations',
-          url: `${origin}/favorites`,
+          url: `${origin}/radio/favorites`,
         },
       });
       return;
@@ -667,12 +669,12 @@ export default function App() {
       updateDocumentSeo({
         title: 'Install M2A Radio App | marketing2advertising',
         description: 'Install marketing2advertising on your phone or desktop for instant one-tap live FM radio streaming.',
-        canonicalUrl: `${origin}/install`,
+        canonicalUrl: `${origin}/radio/install`,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Install marketing2advertising App',
-          url: `${origin}/install`,
+          url: `${origin}/radio/install`,
         },
       });
       return;
@@ -688,12 +690,12 @@ export default function App() {
       updateDocumentSeo({
         title: `${policyTitle} | marketing2advertising`,
         description: `${policyTitle} for marketing2advertising live international FM radio streaming platform.`,
-        canonicalUrl: `${origin}/${route.policy}`,
+        canonicalUrl: `${origin}/radio/${route.policy}`,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: policyTitle,
-          url: `${origin}/${route.policy}`,
+          url: `${origin}/radio/${route.policy}`,
         },
       });
       return;
@@ -703,7 +705,7 @@ export default function App() {
       title: 'marketing2advertising — Live International FM Radio Stations',
       description:
         'Listen to live FM and digital radio stations from Uganda and across the globe. Stream local broadcasts free on dedicated station pages.',
-      canonicalUrl: `${origin}/`,
+      canonicalUrl: `${origin}/radio/`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
@@ -850,7 +852,7 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-8">
           {/* Zone 1: Brand Wordmark */}
           <a
-            href="/"
+            href="/radio/"
             onClick={(e) => {
               e.preventDefault();
               navigate('/');
@@ -863,7 +865,7 @@ export default function App() {
           {/* Zone 2: Clean Single-Line Nav Links + Apps Menu */}
           <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm font-medium">
             <a
-              href="/"
+              href="/radio/"
               onClick={(e) => {
                 e.preventDefault();
                 navigate('/');
@@ -875,7 +877,7 @@ export default function App() {
               Home
             </a>
             <a
-              href="/radio"
+              href="/radio/"
               onClick={(e) => {
                 e.preventDefault();
                 navigate('/radio');
@@ -889,7 +891,7 @@ export default function App() {
               Live Radio
             </a>
             <a
-              href="/favorites"
+              href="/radio/favorites"
               onClick={(e) => {
                 e.preventDefault();
                 navigate('/favorites');
@@ -1260,7 +1262,7 @@ export default function App() {
                 <div className="xl:col-span-5">
                   <div className="relative h-full min-h-[260px] sm:min-h-[320px] rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900">
                     <img
-                      src="/src/assets/images/radio_studio_deck_1796278989035.jpg"
+                      src="/radio/src/assets/images/radio_studio_deck_1796278989035.jpg"
                       alt="marketing2advertising live FM radio broadcast console"
                       className="w-full h-full object-cover"
                     />
@@ -1978,7 +1980,7 @@ export default function App() {
               </p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <a
-                  href="/"
+                  href="/radio/"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate('/');
@@ -1988,7 +1990,7 @@ export default function App() {
                   Home
                 </a>
                 <a
-                  href="/radio"
+                  href="/radio/"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate('/radio');
@@ -1998,7 +2000,7 @@ export default function App() {
                   Live Radio
                 </a>
                 <a
-                  href="/favorites"
+                  href="/radio/favorites"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate('/favorites');
@@ -2030,7 +2032,7 @@ export default function App() {
               <ul className="space-y-2">
                 <li>
                   <a
-                    href="/privacy-policy"
+                    href="/radio/privacy-policy"
                     onClick={(e) => {
                       e.preventDefault();
                       navigate('/privacy-policy');
@@ -2046,7 +2048,7 @@ export default function App() {
                 </li>
                 <li>
                   <a
-                    href="/terms-and-conditions"
+                    href="/radio/terms-and-conditions"
                     onClick={(e) => {
                       e.preventDefault();
                       navigate('/terms-and-conditions');
@@ -2062,7 +2064,7 @@ export default function App() {
                 </li>
                 <li>
                   <a
-                    href="/affiliate-disclosure"
+                    href="/radio/affiliate-disclosure"
                     onClick={(e) => {
                       e.preventDefault();
                       navigate('/affiliate-disclosure');
