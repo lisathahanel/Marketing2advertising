@@ -746,7 +746,7 @@ async function resolveGameEmbed(game: GameRecordInternal): Promise<string | null
 
 async function createServer() {
   const app = express();
-  app.use(express.json());
+  // All vfrrxx endpoints are GET-only; omit body-parser to keep the Worker bundle edge-compatible.
   workerApp = app;
 
   // Pre-warm catalogs in background on boot
