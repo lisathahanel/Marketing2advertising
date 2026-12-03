@@ -144,7 +144,7 @@ type RouteState =
   | { page: 'policy'; policy: PolicySlug };
 
 function parseRoute(pathname: string): RouteState {
-  const clean = pathname.replace(/\\/+$/, '') || '/';
+  const clean = pathname.replace(/\/+$/, '') || '/';
   const appPath = clean === '/radio' ? '/' : clean.startsWith('/radio/') ? clean.slice('/radio'.length) : clean;
   if (appPath === '/') return { page: 'radio' };
   if (appPath === '/favorites') return { page: 'favorites' };
