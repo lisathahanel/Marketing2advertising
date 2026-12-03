@@ -14,7 +14,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
         manifest: {
-          id: '/',
+          id: '/radio/',
           name: 'marketing2advertising — Live International FM Radio',
           short_name: 'M2A Radio',
           description:
@@ -22,23 +22,23 @@ export default defineConfig(() => {
           theme_color: '#09090B',
           background_color: '#09090B',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: '/radio/',
+          scope: '/radio/',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: '/radio/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/radio/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: '/radio/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
