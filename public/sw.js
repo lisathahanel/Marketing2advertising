@@ -1,4 +1,4 @@
-const CACHE_NAME = 'm2a-cache-v6';
+const CACHE_NAME = 'm2a-cache-v7';
 
 function scopedUrl(path = '') {
   return new URL(path, self.registration.scope).toString();
@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           const cached = await caches.match(request);
-          return cached || (isNavigation ? caches.match(scopedUrl('index.html')) : Response.error());
+          return cached || (url.pathname === '/' ? caches.match(scopedUrl('index.html')) : Response.error());
         })
     );
     return;
