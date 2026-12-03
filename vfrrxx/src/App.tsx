@@ -231,6 +231,9 @@ export default function App() {
 
   // Audio Engine
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const radioStallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const radioRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const radioRetryCountRef = useRef(0);
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [radiosLoading, setRadiosLoading] = useState(true);
   const [activeStation, setActiveStation] = useState<RadioStation | null>(null);
@@ -373,29 +376,82 @@ export default function App() {
     }
   };
 
-  // Persistent Audio Element Binding
+  // Persistent Audio Element Binding with bounded stream recovery
   useEffect(() => {
     const audio = new Audio();
     audio.preload = 'none';
     audioRef.current = audio;
 
-    const onPlaying = () => setRadioStatus('playing');
-    const onWaiting = () => setRadioStatus('loading');
+    const clearRecoveryTimers = () => {
+      if (radioStallTimerRef.current) clearTimeout(radioStallTimerRef.current);
+      if (radioRetryTimerRef.current) clearTimeout(radioRetryTimerRef.current);
+      radioStallTimerRef.current = null;
+      radioRetryTimerRef.current = null;
+    };
+
+    const scheduleRecovery = (delay: number) => {
+      if (radioRetryTimerRef.current) return;
+      radioRetryTimerRef.current = setTimeout(() => {
+        radioRetryTimerRef.current = null;
+        if (!audio.src) return;
+        if (radioRetryCountRef.current >= 2) {
+          setRadioStatus('error');
+          return;
+        }
+        radioRetryCountRef.current += 1;
+        setRadioStatus('loading');
+        audio.load();
+        void audio.play().catch(() => {
+          if (radioRetryCountRef.current >= 2) setRadioStatus('error');
+          else scheduleRecovery(1800);
+        });
+      }, delay);
+    };
+
+    const onPlaying = () => {
+      clearRecoveryTimers();
+      radioRetryCountRef.current = 0;
+      setRadioStatus('playing');
+    };
+    const onWaiting = () => {
+      setRadioStatus('loading');
+      if (!radioStallTimerRef.current) {
+        radioStallTimerRef.current = setTimeout(() => {
+          radioStallTimerRef.current = null;
+          scheduleRecovery(0);
+        }, 18000);
+      }
+    };
+    const onStalled = () => {
+      setRadioStatus('loading');
+      if (!radioStallTimerRef.current) {
+        radioStallTimerRef.current = setTimeout(() => {
+          radioStallTimerRef.current = null;
+          scheduleRecovery(0);
+        }, 18000);
+      }
+    };
     const onPause = () => {
       setRadioStatus((prev) => (prev === 'error' ? 'error' : 'paused'));
     };
-    const onError = () => setRadioStatus('error');
+    const onError = () => {
+      setRadioStatus('loading');
+      scheduleRecovery(1500);
+    };
 
     audio.addEventListener('playing', onPlaying);
     audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('stalled', onStalled);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('error', onError);
 
     return () => {
+      clearRecoveryTimers();
       audio.pause();
       audio.src = '';
       audio.removeEventListener('playing', onPlaying);
       audio.removeEventListener('waiting', onWaiting);
+      audio.removeEventListener('stalled', onStalled);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('error', onError);
     };
@@ -418,6 +474,11 @@ export default function App() {
         return;
       }
 
+      if (radioStallTimerRef.current) clearTimeout(radioStallTimerRef.current);
+      if (radioRetryTimerRef.current) clearTimeout(radioRetryTimerRef.current);
+      radioStallTimerRef.current = null;
+      radioRetryTimerRef.current = null;
+      radioRetryCountRef.current = 0;
       setActiveStation(station);
       setRadioStatus('loading');
 
