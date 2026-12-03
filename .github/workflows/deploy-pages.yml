@@ -315,10 +315,8 @@ jobs:
 
       # The existing vfrrxx API Worker and its /api/radio/* routes are already
       # deployed separately. Do not reference the removed vfrrxx source folder.
-      - name: Deploy the /radio/ SPA route to Cloudflare
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        working-directory: radio
-        run: bunx wrangler deploy --config wrangler.jsonc
+      # m2a-radio-router and its /radio* route are already deployed.
+      # Pages only needs to publish the built radio files under dist/radio.
 
       - name: Require Cloudflare deployment credentials
         if: env.CLOUDFLARE_API_TOKEN == ''
