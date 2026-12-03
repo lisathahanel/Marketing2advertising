@@ -251,8 +251,10 @@ jobs:
           set -eu
           cd radio
           bun install
-          bun run build -- --outDir ../dist/radio
+          bun run build
           cd ..
+          mkdir -p dist/radio
+          cp -a radio/dist/. dist/radio/
           test -s dist/radio/index.html
           grep -Fq '/radio/assets/' dist/radio/index.html
           test -s dist/radio/sw.js
