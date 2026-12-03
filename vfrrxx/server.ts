@@ -791,9 +791,13 @@ async function createServer() {
     }
 
     const controller = new AbortController();
-    req.on('close', () => {
-      controller.abort();
-    });
+    // The request body finishes immediately for a GET. Only abort the upstream
+    // audio when the client disconnects from the outgoing streaming response.
+    const onClientDisconnect = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.on('close', onClientDisconnect);
+    res.once('finish', () => res.off('close', onClientDisconnect));
 
     try {
       const upstream = await fetch(station.streamUrl, {
@@ -802,7 +806,8 @@ async function createServer() {
       });
 
       if (!upstream.ok || !upstream.body) {
-        res.status(502).json({ error: 'Station stream temporarily unavailable' });
+        res.off('close', onClientDisconnect);
+        if (!res.headersSent) res.status(502).json({ error: 'Station stream temporarily unavailable' });
         return;
       }
 
@@ -815,12 +820,18 @@ async function createServer() {
       const nodeStream = Readable.fromWeb(upstream.body as unknown as import('stream/web').ReadableStream);
       nodeStream.on('error', () => {
         if (!res.headersSent) res.status(502).end();
-        else res.end();
+        else if (!res.writableEnded) res.end();
+      });
+      nodeStream.on('end', () => {
+        if (!res.writableEnded) res.end();
       });
       nodeStream.pipe(res);
     } catch {
+      res.off('close', onClientDisconnect);
       if (!res.headersSent) {
         res.status(502).json({ error: 'Unable to connect to audio stream' });
+      } else if (!res.writableEnded) {
+        res.end();
       }
     }
   });
