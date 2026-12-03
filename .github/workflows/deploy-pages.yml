@@ -253,13 +253,16 @@ jobs:
           bun install
           bun run build
           cd ..
+          node radio/scripts/generate-sitemap.mjs
           mkdir -p dist/radio
           cp -a radio/dist/. dist/radio/
           test -s dist/radio/index.html
           grep -Fq '/radio/assets/' dist/radio/index.html
           test -s dist/radio/sw.js
           test -s dist/radio/manifest.webmanifest
-          echo "Radio app built and published under /radio/."
+          test -s dist/radio/sitemap.xml
+          grep -Fq 'https://marketing2advertising.com/radio/' dist/radio/sitemap.xml
+          echo "Radio app and dedicated /radio/sitemap.xml built and published."
 
       # vfrrxx remains a separate app source for the planned /radio/ section.
       # Do not copy its build into dist/: the original M2A app built above must
