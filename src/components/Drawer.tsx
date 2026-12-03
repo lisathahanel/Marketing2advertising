@@ -16,6 +16,7 @@ import {
   Bell,
   MailSearch,
   Bot,
+  Play,
 } from 'lucide-react';
 import { TabType } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -106,6 +107,14 @@ export const Drawer: React.FC<DrawerProps> = ({
             >
               <Home className="w-4 h-4 text-amber-400" />
               <span>Home</span>
+            </button>
+            <button
+              onClick={() => { if (isM2AEmbedded()) openM2APageInNewTab('/vidoes'); else window.location.assign('/vidoes'); onClose(); }}
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-slate-200 hover:bg-white/5 hover:text-fuchsia-300 text-sm font-semibold transition"
+            >
+              <Play className="w-4 h-4 text-fuchsia-300" />
+              <span>Videos</span>
+              <span className="ml-auto rounded bg-fuchsia-500/15 px-1.5 py-0.5 text-[9px] font-black text-fuchsia-300">OPEN</span>
             </button>
             <button
               onClick={() => handleTab('tv')}
