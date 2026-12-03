@@ -26,9 +26,11 @@ export default {
       return fetch(request);
     }
 
-    const mobile = isMobileRequest(request);
+    // Temporary routing: the old mobile-friendly M2A app is the homepage for every device.
+    // The newer desktop video watchroom is published separately at /vidoes/.
+    const mobile = true;
 
-    // Device-specific homepage. The browser address remains the apex URL.
+    // Keep the old mobile-friendly homepage for desktop and mobile visitors alike.
     if (url.pathname === '/') {
       const upstream = mobile
         ? await fetch(new Request(new URL('/__m2a-mobile.html', url), request))
@@ -52,7 +54,7 @@ export default {
       return responseWithRoutingHeaders(upstream, mobile ? 'mobile' : 'desktop', 'text/html; charset=utf-8');
     }
 
-    // Each device receives its matching service-worker build at the same URL.
+    // The root homepage always uses the old mobile app's isolated service worker.
     if (url.pathname === '/sw.js') {
       const workerPath = mobile ? '/__m2a-mobile-sw.js' : '/sw.js';
       const upstream = mobile
