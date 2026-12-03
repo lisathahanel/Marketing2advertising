@@ -3,3 +3,4 @@ Allow: /
 Sitemap: https://marketing2advertising.com/sitemap.xml
 Sitemap: https://marketing2advertising.com/tv/sitemap.xml
 Sitemap: https://marketing2advertising.com/firimu/sitemap.xml
+Sitemap: https://marketing2advertising.com/radio/sitemap.xml
