@@ -1198,7 +1198,8 @@ async function createServer() {
   if (IS_CLOUDFLARE_WORKER) {
     app.get('*', (_req: Request, res: Response) => res.status(404).send('Not found'));
   } else if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
+    const viteModuleName = 'vite';
+    const { createServer: createViteServer } = await import(viteModuleName);
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
