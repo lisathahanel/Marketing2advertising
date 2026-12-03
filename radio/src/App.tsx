@@ -638,13 +638,13 @@ export default function App() {
       updateDocumentSeo({
         title,
         description,
-        canonicalUrl: `${origin}/radio`,
+        canonicalUrl: `${origin}/radio/`,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: title,
           description,
-          url: `${origin}/radio`,
+          url: `${origin}/radio/`,
         },
       });
       return;
@@ -710,7 +710,7 @@ export default function App() {
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: 'marketing2advertising',
-        url: `${origin}/`,
+        url: `${origin}/radio/`,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'All',
         description: 'Stream live FM and digital radio stations from Uganda and around the world.',
