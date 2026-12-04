@@ -1204,7 +1204,7 @@ export async function getMoviesCatalog(params: {
     (a, b) => Number(b) - Number(a)
   );
 
-  const limit = Math.min(Math.max(Number(params.limit) || 36, 1), 100);
+  const limit = Math.min(Math.max(Number(params.limit) || 36, 1), 5000);
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const page = Math.min(Math.max(Number(params.page) || 1, 1), totalPages);
@@ -1240,23 +1240,41 @@ export async function fetchVjCatalog(slug: string): Promise<VjItem | null> {
   const vjName = state.vjNameBySlug.get(slug);
   if (!vjName) return null;
 
-  const [p1, p2] = await Promise.all([
-    fetchUpstream(`/categories.php?name=${encodeURIComponent(vjName)}&page=1`),
-    fetchUpstream(`/categories.php?name=${encodeURIComponent(vjName)}&page=2`),
-  ]);
-
-  for (const [pageNumber, res] of [
-    [1, p1],
-    [2, p2],
-  ] as const) {
-    if (!res.ok) continue;
-    const parsed = parseListingHtml(res.text, {
+  const first = await fetchUpstream(`/categories.php?name=${encodeURIComponent(vjName)}&page=1`);
+  if (first.ok) {
+    const parsed = parseListingHtml(first.text, {
       vjName,
       orderBase: Date.now() * 1000,
-      pageNumber,
+      pageNumber: 1,
     });
     parsed.movies.forEach(upsertMovie);
     parsed.series.forEach(upsertSeries);
+
+    // Follow all category pages advertised by the upstream pagination.
+    const maxPage = Math.min(Math.max(parsed.maxPage, 1), 500);
+    const PAGE_BATCH_SIZE = 6;
+    for (let start = 2; start <= maxPage; start += PAGE_BATCH_SIZE) {
+      const end = Math.min(maxPage, start + PAGE_BATCH_SIZE - 1);
+      const pages = await Promise.all(
+        Array.from({ length: end - start + 1 }, (_, index) => start + index)
+          .map(async (pageNumber) => ({
+            pageNumber,
+            response: await fetchUpstream(
+              `/categories.php?name=${encodeURIComponent(vjName)}&page=${pageNumber}`
+            ),
+          }))
+      );
+      for (const { pageNumber, response } of pages) {
+        if (!response.ok) continue;
+        const pageData = parseListingHtml(response.text, {
+          vjName,
+          orderBase: Date.now() * 1000,
+          pageNumber,
+        });
+        pageData.movies.forEach(upsertMovie);
+        pageData.series.forEach(upsertSeries);
+      }
+    }
   }
 
   recomputeVjStats();
@@ -1329,7 +1347,7 @@ export async function getSeriesCatalog(params: {
     );
   }
 
-  const limit = Math.min(Math.max(Number(params.limit) || 36, 1), 100);
+  const limit = Math.min(Math.max(Number(params.limit) || 36, 1), 5000);
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const page = Math.min(Math.max(Number(params.page) || 1, 1), totalPages);
@@ -1404,12 +1422,87 @@ export async function getMovieDetail(slug: string): Promise<{
       ...movie,
       synopsis:
         movie.synopsis ||
-        `${movie.title} presented in Luganda narration by ${movie.vjName} on M2A FIRIMU.`,
+        `${movie.title} is featured on M2A FIRIMU, presented by ${movie.vjName}.`,
       sources: freshSources,
     },
     moreByVj,
     related,
   };
+}
+
+async function fetchSeasonEpisodes(
+  series: SeriesItem,
+  season: { seasonNumber: number; label: string; href: string },
+): Promise<EpisodeItem[]> {
+  let seasonUrl: URL;
+  try {
+    seasonUrl = new URL(season.href, UPSTREAM_ORIGIN);
+  } catch {
+    return [];
+  }
+  seasonUrl.searchParams.set('sort', 'old');
+  seasonUrl.searchParams.set('page', '1');
+  const first = await fetchUpstream(`${seasonUrl.pathname}${seasonUrl.search}`);
+  if (!first.ok) return [];
+
+  const collectPage = (html: string, pageNumber: number): EpisodeItem[] => {
+    const $ = cheerio.load(html);
+    const episodes: EpisodeItem[] = [];
+    $('a[href*="gotodown.php"]').each((idx, el) => {
+      const a = $(el);
+      const href = a.attr('href') || '';
+      const idMatch = href.match(/[?&]id=(\d+)/);
+      if (!idMatch) return;
+      const epId = idMatch[1];
+      const rawEpText = sanitizeText(a.text());
+      const epNumMatch = rawEpText.match(/Episode\s+(\d+)/i);
+      const epNum = epNumMatch ? Number(epNumMatch[1]) : (pageNumber - 1) * 50 + idx + 1;
+      const epTitle = epNumMatch ? `Episode ${epNum}` : rawEpText || `Episode ${epNum}`;
+      const epSlug = `${series.slug}-s${season.seasonNumber}e${epNum}-${epId}`;
+      const episode: EpisodeItem = state.episodes.get(epSlug) || {
+        id: epId,
+        slug: epSlug,
+        title: epTitle,
+        seasonNumber: season.seasonNumber,
+        episodeNumber: epNum,
+        thumbnail: series.poster,
+        seriesSlug: series.slug,
+        seriesTitle: series.title,
+        vjName: series.vjName,
+        vjSlug: series.vjSlug,
+      };
+      state.episodeIdBySlug.set(epSlug, epId);
+      state.episodes.set(epSlug, episode);
+      episodes.push(episode);
+    });
+    return episodes;
+  };
+
+  const allEpisodes = new Map<string, EpisodeItem>();
+  collectPage(first.text, 1).forEach((episode) => allEpisodes.set(episode.id, episode));
+  const maxPage = Math.min(Math.max(extractMaxPage(first.text), 1), 500);
+  const PAGE_BATCH_SIZE = 6;
+  for (let start = 2; start <= maxPage; start += PAGE_BATCH_SIZE) {
+    const end = Math.min(maxPage, start + PAGE_BATCH_SIZE - 1);
+    const pages = await Promise.all(
+      Array.from({ length: end - start + 1 }, (_, index) => start + index)
+        .map(async (pageNumber) => {
+          const pageUrl = new URL(seasonUrl.toString());
+          pageUrl.searchParams.set('page', String(pageNumber));
+          return {
+            pageNumber,
+            response: await fetchUpstream(`${pageUrl.pathname}${pageUrl.search}`),
+          };
+        })
+    );
+    for (const { pageNumber, response } of pages) {
+      if (!response.ok) continue;
+      collectPage(response.text, pageNumber).forEach((episode) =>
+        allEpisodes.set(episode.id, episode)
+      );
+    }
+  }
+  return [...allEpisodes.values()].sort((a, b) => a.episodeNumber - b.episodeNumber);
 }
 
 export async function getSeriesDetail(slug: string): Promise<{
@@ -1430,48 +1523,11 @@ export async function getSeriesDetail(slug: string): Promise<{
     const seasonLinks = meta?._seasonLinks || [];
     if (seasonLinks.length > 0) {
       const seasons: SeasonGroup[] = await Promise.all(
-        seasonLinks.map(async (sl) => {
-          const epRes = await fetchUpstream(`/${sl.href.replace(/^\/+/, '')}&sort=old`);
-          const episodes: EpisodeItem[] = [];
-          if (epRes.ok) {
-            const $ = cheerio.load(epRes.text);
-            $('a[href*="gotodown.php"]').each((idx, el) => {
-              const a = $(el);
-              const href = a.attr('href') || '';
-              const idMatch = href.match(/[?&]id=(\d+)/);
-              if (!idMatch) return;
-              const epId = idMatch[1];
-
-              const rawEpText = sanitizeText(a.text());
-              const epNumMatch = rawEpText.match(/Episode\s+(\d+)/i);
-              const epNum = epNumMatch ? Number(epNumMatch[1]) : idx + 1;
-              const epTitle = epNumMatch ? `Episode ${epNum}` : rawEpText || `Episode ${idx + 1}`;
-              const epSlug = `${slug}-s${sl.seasonNumber}e${epNum}-${epId}`;
-
-              state.episodeIdBySlug.set(epSlug, epId);
-              const epObj: EpisodeItem = {
-                id: epId,
-                slug: epSlug,
-                title: epTitle,
-                seasonNumber: sl.seasonNumber,
-                episodeNumber: epNum,
-                thumbnail: existing!.poster,
-                seriesSlug: slug,
-                seriesTitle: existing!.title,
-                vjName: existing!.vjName,
-                vjSlug: existing!.vjSlug,
-              };
-              episodes.push(epObj);
-              state.episodes.set(epSlug, epObj);
-            });
-          }
-          episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
-          return {
-            seasonNumber: sl.seasonNumber,
-            label: sl.label,
-            episodes,
-          };
-        })
+        seasonLinks.map(async (season) => ({
+          seasonNumber: season.seasonNumber,
+          label: season.label,
+          episodes: await fetchSeasonEpisodes(existing!, season),
+        }))
       );
 
       seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
@@ -1482,7 +1538,7 @@ export async function getSeriesDetail(slug: string): Promise<{
         firstEpisodeSlug: firstEp,
         synopsis:
           existing.synopsis ||
-          `${existing.title} translated in Luganda by ${existing.vjName}.`,
+          `${existing.title} is featured on M2A FIRIMU, presented by ${existing.vjName}.`,
       };
       upsertSeries(existing);
     }
