@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Bookmark, Check, ChevronLeft, Share2 } from 'lucide-react';
@@ -26,7 +27,7 @@ export function MovieDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/movie/${encodeURIComponent(slug)}`);
+      const res = await fetch(apiUrl(`/api/movie/${encodeURIComponent(slug)}`));
       if (!res.ok) throw new Error('Movie could not be loaded.');
       const data = (await res.json()) as {
         movie: MovieItem;
