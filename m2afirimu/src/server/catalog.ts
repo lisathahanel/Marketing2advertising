@@ -836,7 +836,7 @@ function extractPlayerSources(html: string, pageUrl: string): VideoSource[] {
   const combined = `${html}\n${scriptText}`;
   const configPatterns = [
     /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\s*[:=]\s*["']([^"']+)["']/gi,
-    /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\s*[:=]\s*["']([^"']+)["']/gi,
+    /["'](?:file|src|source|url|hls|mp4|videoUrl|video_url)["']\s*:\s*["']([^"']+)["']/gi,
   ];
   for (const pattern of configPatterns) {
     for (const match of combined.matchAll(pattern)) addSource(match[1]);
