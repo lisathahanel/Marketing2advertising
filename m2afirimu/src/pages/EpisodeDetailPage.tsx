@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -21,7 +22,7 @@ export function EpisodeDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/episode/${encodeURIComponent(slug)}`);
+      const res = await fetch(apiUrl(`/api/episode/${encodeURIComponent(slug)}`));
       if (!res.ok) throw new Error('Episode could not be loaded.');
       const data = (await res.json()) as {
         episode: EpisodeItem;
