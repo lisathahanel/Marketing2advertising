@@ -460,8 +460,8 @@ function parseListingHtml(
 }
 
 function preferResolvedPoster(nextPoster: string, prevPoster?: string): string {
-  const nextIsMedia = nextPoster.startsWith('/api/media/');
-  const prevIsMedia = Boolean(prevPoster && prevPoster.startsWith('/api/media/'));
+  const nextIsMedia = nextPoster.includes('/api/media/');
+  const prevIsMedia = Boolean(prevPoster && prevPoster.includes('/api/media/'));
   if (nextIsMedia) return nextPoster;
   if (prevIsMedia && prevPoster) return prevPoster;
   return nextPoster || prevPoster || '';
@@ -507,13 +507,13 @@ function recomputeVjStats() {
 
   for (const m of state.movies.values()) {
     movieCounts.set(m.vjSlug, (movieCounts.get(m.vjSlug) || 0) + 1);
-    if (!vjAvatar.has(m.vjSlug) && m.poster.startsWith('/api/media/')) {
+    if (!vjAvatar.has(m.vjSlug) && m.poster.includes('/api/media/')) {
       vjAvatar.set(m.vjSlug, m.poster);
     }
   }
   for (const s of state.series.values()) {
     seriesCounts.set(s.vjSlug, (seriesCounts.get(s.vjSlug) || 0) + 1);
-    if (!vjAvatar.has(s.vjSlug) && s.poster.startsWith('/api/media/')) {
+    if (!vjAvatar.has(s.vjSlug) && s.poster.includes('/api/media/')) {
       vjAvatar.set(s.vjSlug, s.poster);
     }
   }
@@ -763,7 +763,7 @@ export async function syncLatestUpdates(): Promise<void> {
       const topSeries = getSortedSeries().slice(0, 12);
       await Promise.all(
         topSeries
-          .filter((s) => !s.poster.startsWith('/api/media/'))
+          .filter((s) => !s.poster.includes('/api/media/'))
           .map((s) => resolvePosterRawUrl('series', s.slug))
       );
 
@@ -1173,7 +1173,7 @@ export async function getMovieDetail(slug: string): Promise<{
 
   const cached = state.movieSources.get(slug);
   const needSources = !cached || Date.now() > cached.expiresAt;
-  const needMeta = !movie.synopsis || !movie.poster.startsWith('/api/media/');
+  const needMeta = !movie.synopsis || !movie.poster.includes('/api/media/');
 
   const [metaPatch, freshSources] = await Promise.all([
     needMeta ? fetchMovieMeta(slug, id) : Promise.resolve(null),
@@ -1219,7 +1219,7 @@ export async function getSeriesDetail(slug: string): Promise<{
   const lookup = state.seriesParamsBySlug.get(slug);
   if (!existing || !lookup) return null;
 
-  if (!existing.seasons || existing.seasons.length === 0 || !existing.poster.startsWith('/api/media/')) {
+  if (!existing.seasons || existing.seasons.length === 0 || !existing.poster.includes('/api/media/')) {
     const meta = await fetchSeriesMeta(slug, lookup);
     existing = state.series.get(slug) || existing;
 
