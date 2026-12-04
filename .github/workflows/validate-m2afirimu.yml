@@ -1,0 +1,36 @@
+name: Validate M2A FIRIMU Cloudflare Worker
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "m2afirimu/**"
+      - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/validate-m2afirimu.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install M2A FIRIMU dependencies
+        working-directory: m2afirimu
+        run: bun install --frozen-lockfile
+
+      - name: Type-check M2A FIRIMU
+        working-directory: m2afirimu
+        run: bun run lint
+
+      - name: Validate Cloudflare Worker bundle without deploying
+        working-directory: m2afirimu
+        run: bunx wrangler deploy --dry-run --config wrangler.jsonc
