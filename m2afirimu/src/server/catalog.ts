@@ -12,6 +12,8 @@ import type {
 } from '../types/catalog.ts';
 
 const UPSTREAM_ORIGIN = 'https://movviez.com';
+const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || '').replace(/\\/+$/, '');
+const apiUrl = (path: string) => `${PUBLIC_API_ORIGIN}${path}`;
 const FETCH_TIMEOUT_MS = 10000;
 const LATEST_SYNC_INTERVAL_MS = 2 * 60 * 1000;
 const LATEST_STALE_ON_REQUEST_MS = 90 * 1000;
@@ -34,13 +36,13 @@ export function resolveVideoToken(token: string): string | null {
 export function registerVideoToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
   videoTokenMap.set(token, rawUrl);
-  return `/api/video/${token}`;
+  return apiUrl(`/api/video/${token}`);
 }
 
 export function registerMediaToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
   mediaTokenMap.set(token, rawUrl);
-  return `/api/media/${token}`;
+  return apiUrl(`/api/media/${token}`);
 }
 
 interface CachedSources {
@@ -353,7 +355,7 @@ function parseListingHtml(
     const cachedRaw = state.rawPosterUrlByKey.get(`movie:${slug}`);
     const poster =
       inlinePoster ||
-      (cachedRaw ? registerMediaToken(cachedRaw) : `/api/poster/movie/${slug}`);
+      (cachedRaw ? registerMediaToken(cachedRaw) : apiUrl(`/api/poster/movie/${slug}`));
 
     if (options?.orderBase) {
       const score = options.orderBase - (pageOffset + mIdx);
@@ -407,7 +409,7 @@ function parseListingHtml(
     const cachedRaw = state.rawPosterUrlByKey.get(`series:${slug}`);
     const poster =
       inlinePoster ||
-      (cachedRaw ? registerMediaToken(cachedRaw) : `/api/poster/series/${slug}`);
+      (cachedRaw ? registerMediaToken(cachedRaw) : apiUrl(`/api/poster/series/${slug}`));
 
     if (options?.orderBase) {
       const score = options.orderBase - (pageOffset + sIdx);
@@ -1162,7 +1164,7 @@ export async function getMovieDetail(slug: string): Promise<{
     movie = {
       slug,
       title: slug.replace(/-\d+$/, '').replace(/-/g, ' '),
-      poster: `/api/poster/movie/${slug}`,
+      poster: apiUrl(`/api/poster/movie/${slug}`),
       vjName: 'M2A Featured VJ',
       vjSlug: 'featured-vj',
     };
