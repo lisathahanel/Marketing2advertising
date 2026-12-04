@@ -182,6 +182,25 @@ jobs:
           done
           echo "All Email Extractor tool routes use the isolated /m2a-emailextractor/assets/ bundle directory."
 
+      - name: Build and publish M2A FIRIMU under /m2afirimu/
+        env:
+          VITE_API_BASE: /m2afirimu
+        run: |
+          set -eu
+          cd m2afirimu
+          bun install --frozen-lockfile
+          bun run lint
+          bunx wrangler deploy --dry-run --config wrangler.jsonc
+          bunx vite build --base=/m2afirimu/ --outDir ../dist/m2afirimu
+          cd ..
+          test -s dist/m2afirimu/index.html
+          grep -Fq '/m2afirimu/assets/' dist/m2afirimu/index.html
+          for route in movies movie vjs vj series episode search watchlist about contact privacy terms affiliate-disclosure; do
+            mkdir -p "dist/m2afirimu/$route"
+            cp dist/m2afirimu/index.html "dist/m2afirimu/$route/index.html"
+          done
+          echo "M2A FIRIMU frontend built under /m2afirimu/ and linked to its Cloudflare Worker API."
+
       - name: Publish independent M2A Bot app
         run: |
           set -eu
@@ -327,6 +346,13 @@ jobs:
       - name: Install homepage Worker dependencies
         working-directory: tttt3333-main
         run: bun install --frozen-lockfile
+
+      - name: Deploy standalone M2A FIRIMU API Worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: m2afirimu
+        run: |
+          bun install --frozen-lockfile
+          bunx wrangler deploy --config wrangler.jsonc
 
       - name: Build Worker assets
         working-directory: tttt3333-main
