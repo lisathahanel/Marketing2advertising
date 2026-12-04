@@ -811,15 +811,14 @@ function extractPlayerSources(html: string, pageUrl: string): VideoSource[] {
     const isHls =
       /\.m3u8(?:$|[?#])/i.test(absoluteUrl) ||
       /mpegurl/i.test(typeHint || '');
-    const isDash =
-      /\.mpd(?:$|[?#])/i.test(absoluteUrl) ||
-      /dash\+xml/i.test(typeHint || '');
+    // DASH manifests are omitted until a DASH-capable player is installed.
+    if (/\.mpd(?:$|[?#])/i.test(absoluteUrl) || /dash\+xml/i.test(typeHint || '')) return;
 
     sources.push({
       url: registerVideoToken(absoluteUrl),
-      quality: qMatch ? `${qMatch[1]}p` : isHls ? 'HLS' : isDash ? 'DASH' : 'HD',
+      quality: qMatch ? `${qMatch[1]}p` : isHls ? 'HLS' : 'HD',
       size: sizeNum,
-      type: typeHint || (isHls ? 'application/vnd.apple.mpegurl' : isDash ? 'application/dash+xml' : 'video/mp4'),
+      type: typeHint || (isHls ? 'application/vnd.apple.mpegurl' : 'video/mp4'),
     });
   };
 
@@ -836,8 +835,8 @@ function extractPlayerSources(html: string, pageUrl: string): VideoSource[] {
   const scriptText = $('script').map((_, el) => $(el).html() || '').get().join('\n');
   const combined = `${html}\n${scriptText}`;
   const configPatterns = [
-    /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\\s*[:=]\\s*["'`]([^"'`]+)["'`]/gi,
-    /["'`](?:file|src|source|url|hls|mp4|videoUrl|video_url)["'`]\\s*:\\s*["'`]([^"'`]+)["'`]/gi,
+    /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\s*[:=]\s*["']([^"']+)["']/gi,
+    /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\s*[:=]\s*["']([^"']+)["']/gi,
   ];
   for (const pattern of configPatterns) {
     for (const match of combined.matchAll(pattern)) addSource(match[1]);
@@ -845,7 +844,7 @@ function extractPlayerSources(html: string, pageUrl: string): VideoSource[] {
 
   // Fallback for URLs embedded in inline scripts or escaped player configuration.
   const urlPattern =
-    /(?:https?:\\/\\/[^"'\\s<>\\\\]+|\\/(?:secure\\.php|[^"'\\s<>\\\\]+\\.(?:mp4|m3u8|mpd)))(?:\\?[^"'\\s<>\\\\]*)?/gi;
+    /(?:https?:\/\/[^"'\s<>\\]+|\/(?:secure\.php|[^"'\s<>\\]+\.(?:mp4|m3u8)))(?:\?[^"'\s<>\\]*)?/gi;
   for (const match of combined.matchAll(urlPattern)) addSource(match[0]);
 
   return sources.sort((a, b) => b.size - a.size);
