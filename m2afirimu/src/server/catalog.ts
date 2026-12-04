@@ -12,9 +12,11 @@ import type {
 } from '../types/catalog.ts';
 
 const UPSTREAM_ORIGIN = 'https://movviez.com';
+const PUBLIC_API_ORIGIN = '/m2afirimu';
+const apiUrl = (path: string) => `${PUBLIC_API_ORIGIN}${path}`;
 const FETCH_TIMEOUT_MS = 10000;
 const LATEST_SYNC_INTERVAL_MS = 2 * 60 * 1000;
-const LATEST_STALE_ON_REQUEST_MS = 90 * 1000;
+const LATEST_STALE_ON_REQUEST_MS = 4 * 60 * 1000;
 const FULL_CRAWL_INTERVAL_MS = 30 * 60 * 1000;
 const STREAM_CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -34,13 +36,13 @@ export function resolveVideoToken(token: string): string | null {
 export function registerVideoToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
   videoTokenMap.set(token, rawUrl);
-  return `/api/video/${token}`;
+  return apiUrl(`/api/video/${token}`);
 }
 
 export function registerMediaToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
   mediaTokenMap.set(token, rawUrl);
-  return `/api/media/${token}`;
+  return apiUrl(`/api/media/${token}`);
 }
 
 interface CachedSources {
@@ -102,6 +104,70 @@ const state: CatalogState = {
   fullCrawlPromise: null,
   syncLoopStarted: false,
 };
+
+/** Serialize the catalogue and opaque media tokens for Cloudflare KV snapshots. */
+export function exportCatalogState(): string {
+  return JSON.stringify({
+    version: 1,
+    movies: [...state.movies],
+    series: [...state.series],
+    vjs: [...state.vjs],
+    vjNameBySlug: [...state.vjNameBySlug],
+    genreNameBySlug: [...state.genreNameBySlug],
+    genres: state.genres,
+    episodes: [...state.episodes],
+    movieIdBySlug: [...state.movieIdBySlug],
+    seriesParamsBySlug: [...state.seriesParamsBySlug],
+    episodeIdBySlug: [...state.episodeIdBySlug],
+    rawPosterUrlByKey: [...state.rawPosterUrlByKey],
+    movieOrderScore: [...state.movieOrderScore],
+    seriesOrderScore: [...state.seriesOrderScore],
+    movieSources: [...state.movieSources],
+    episodeSources: [...state.episodeSources],
+    lastLatestSyncAt: state.lastLatestSyncAt,
+    lastFullCrawlAt: state.lastFullCrawlAt,
+    mediaTokenMap: [...mediaTokenMap],
+    videoTokenMap: [...videoTokenMap],
+  });
+}
+
+/** Restore a previously persisted catalogue snapshot after a Worker isolate starts. */
+export function importCatalogState(snapshot: string): void {
+  const data = JSON.parse(snapshot) as Record<string, unknown>;
+  if (data.version !== 1) throw new Error('Unsupported catalogue snapshot version');
+
+  const mapFrom = <K, V>(value: unknown): Map<K, V> =>
+    new Map(Array.isArray(value) ? (value as Array<[K, V]>) : []);
+
+  state.movies = mapFrom(data.movies);
+  state.series = mapFrom(data.series);
+  state.vjs = mapFrom(data.vjs);
+  state.vjNameBySlug = mapFrom(data.vjNameBySlug);
+  state.genreNameBySlug = mapFrom(data.genreNameBySlug);
+  state.genres = Array.isArray(data.genres) ? (data.genres as string[]) : [];
+  state.episodes = mapFrom(data.episodes);
+  state.movieIdBySlug = mapFrom(data.movieIdBySlug);
+  state.seriesParamsBySlug = mapFrom(data.seriesParamsBySlug);
+  state.episodeIdBySlug = mapFrom(data.episodeIdBySlug);
+  state.rawPosterUrlByKey = mapFrom(data.rawPosterUrlByKey);
+  state.posterFetchPending = new Map();
+  state.movieOrderScore = mapFrom(data.movieOrderScore);
+  state.seriesOrderScore = mapFrom(data.seriesOrderScore);
+  state.movieSources = mapFrom(data.movieSources);
+  state.episodeSources = mapFrom(data.episodeSources);
+  state.lastLatestSyncAt = Number(data.lastLatestSyncAt) || 0;
+  state.lastFullCrawlAt = Number(data.lastFullCrawlAt) || 0;
+  state.isCrawlingFull = false;
+  state.latestSyncPromise = null;
+  state.fullCrawlPromise = null;
+  state.syncLoopStarted = false;
+
+  mediaTokenMap.clear();
+  for (const [key, value] of mapFrom<string, string>(data.mediaTokenMap)) mediaTokenMap.set(key, value);
+  videoTokenMap.clear();
+  for (const [key, value] of mapFrom<string, string>(data.videoTokenMap)) videoTokenMap.set(key, value);
+}
+
 
 // Concurrency limiter for lazy poster lookups
 let activePosterLookups = 0;
@@ -353,7 +419,7 @@ function parseListingHtml(
     const cachedRaw = state.rawPosterUrlByKey.get(`movie:${slug}`);
     const poster =
       inlinePoster ||
-      (cachedRaw ? registerMediaToken(cachedRaw) : `/api/poster/movie/${slug}`);
+      (cachedRaw ? registerMediaToken(cachedRaw) : apiUrl(`/api/poster/movie/${slug}`));
 
     if (options?.orderBase) {
       const score = options.orderBase - (pageOffset + mIdx);
@@ -407,7 +473,7 @@ function parseListingHtml(
     const cachedRaw = state.rawPosterUrlByKey.get(`series:${slug}`);
     const poster =
       inlinePoster ||
-      (cachedRaw ? registerMediaToken(cachedRaw) : `/api/poster/series/${slug}`);
+      (cachedRaw ? registerMediaToken(cachedRaw) : apiUrl(`/api/poster/series/${slug}`));
 
     if (options?.orderBase) {
       const score = options.orderBase - (pageOffset + sIdx);
@@ -458,8 +524,8 @@ function parseListingHtml(
 }
 
 function preferResolvedPoster(nextPoster: string, prevPoster?: string): string {
-  const nextIsMedia = nextPoster.startsWith('/api/media/');
-  const prevIsMedia = Boolean(prevPoster && prevPoster.startsWith('/api/media/'));
+  const nextIsMedia = nextPoster.includes('/api/media/');
+  const prevIsMedia = Boolean(prevPoster && prevPoster.includes('/api/media/'));
   if (nextIsMedia) return nextPoster;
   if (prevIsMedia && prevPoster) return prevPoster;
   return nextPoster || prevPoster || '';
@@ -505,13 +571,13 @@ function recomputeVjStats() {
 
   for (const m of state.movies.values()) {
     movieCounts.set(m.vjSlug, (movieCounts.get(m.vjSlug) || 0) + 1);
-    if (!vjAvatar.has(m.vjSlug) && m.poster.startsWith('/api/media/')) {
+    if (!vjAvatar.has(m.vjSlug) && m.poster.includes('/api/media/')) {
       vjAvatar.set(m.vjSlug, m.poster);
     }
   }
   for (const s of state.series.values()) {
     seriesCounts.set(s.vjSlug, (seriesCounts.get(s.vjSlug) || 0) + 1);
-    if (!vjAvatar.has(s.vjSlug) && s.poster.startsWith('/api/media/')) {
+    if (!vjAvatar.has(s.vjSlug) && s.poster.includes('/api/media/')) {
       vjAvatar.set(s.vjSlug, s.poster);
     }
   }
@@ -761,7 +827,7 @@ export async function syncLatestUpdates(): Promise<void> {
       const topSeries = getSortedSeries().slice(0, 12);
       await Promise.all(
         topSeries
-          .filter((s) => !s.poster.startsWith('/api/media/'))
+          .filter((s) => !s.poster.includes('/api/media/'))
           .map((s) => resolvePosterRawUrl('series', s.slug))
       );
 
@@ -1162,7 +1228,7 @@ export async function getMovieDetail(slug: string): Promise<{
     movie = {
       slug,
       title: slug.replace(/-\d+$/, '').replace(/-/g, ' '),
-      poster: `/api/poster/movie/${slug}`,
+      poster: apiUrl(`/api/poster/movie/${slug}`),
       vjName: 'M2A Featured VJ',
       vjSlug: 'featured-vj',
     };
@@ -1171,7 +1237,7 @@ export async function getMovieDetail(slug: string): Promise<{
 
   const cached = state.movieSources.get(slug);
   const needSources = !cached || Date.now() > cached.expiresAt;
-  const needMeta = !movie.synopsis || !movie.poster.startsWith('/api/media/');
+  const needMeta = !movie.synopsis || !movie.poster.includes('/api/media/');
 
   const [metaPatch, freshSources] = await Promise.all([
     needMeta ? fetchMovieMeta(slug, id) : Promise.resolve(null),
@@ -1217,7 +1283,7 @@ export async function getSeriesDetail(slug: string): Promise<{
   const lookup = state.seriesParamsBySlug.get(slug);
   if (!existing || !lookup) return null;
 
-  if (!existing.seasons || existing.seasons.length === 0 || !existing.poster.startsWith('/api/media/')) {
+  if (!existing.seasons || existing.seasons.length === 0 || !existing.poster.includes('/api/media/')) {
     const meta = await fetchSeriesMeta(slug, lookup);
     existing = state.series.get(slug) || existing;
 
