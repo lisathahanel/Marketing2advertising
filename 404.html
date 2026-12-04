@@ -10,6 +10,23 @@
   <script>
     (function () {
       var path = window.location.pathname || "/";
+      if (path === "/m2afirimu" || path.indexOf("/m2afirimu/") === 0) {
+        // Preserve deep links into the M2A FIRIMU React app on GitHub Pages.
+        fetch("/m2afirimu/index.html", { cache: "no-store" })
+          .then(function (response) {
+            if (!response.ok) throw new Error("M2A FIRIMU app entry unavailable");
+            return response.text();
+          })
+          .then(function (appHtml) {
+            document.open();
+            document.write(appHtml);
+            document.close();
+          })
+          .catch(function () {
+            window.location.replace("/m2afirimu/");
+          });
+        return;
+      }
       if (path === "/tv" || path.indexOf("/tv/") === 0) {
         // Serve the compiled TV SPA shell for direct visits to nested TV routes.
         fetch("/tv/index.html", { cache: "no-store" })
