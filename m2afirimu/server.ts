@@ -162,7 +162,10 @@ export function createApp(beforeRoutes?: RequestHandler) {
       return;
     }
     const controller = new AbortController();
-    req.on('close', () => controller.abort());
+    req.on('aborted', () => controller.abort());
+    res.on('close', () => {
+      if (!res.writableEnded) controller.abort();
+    });
 
     try {
       const parsed = new URL(raw);
