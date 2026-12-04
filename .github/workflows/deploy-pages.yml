@@ -189,6 +189,8 @@ jobs:
           set -eu
           cd m2afirimu
           bun install --frozen-lockfile
+          bun run lint
+          bunx wrangler deploy --dry-run --config wrangler.jsonc
           bunx vite build --base=/m2afirimu/ --outDir ../dist/m2afirimu
           cd ..
           test -s dist/m2afirimu/index.html
