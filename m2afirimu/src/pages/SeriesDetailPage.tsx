@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Bookmark, Check, ChevronLeft, Play, Share2 } from 'lucide-react';
@@ -24,7 +25,7 @@ export function SeriesDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/series/${encodeURIComponent(slug)}`);
+      const res = await fetch(apiUrl(`/api/series/${encodeURIComponent(slug)}`));
       if (!res.ok) throw new Error('Series could not be loaded.');
       const data = (await res.json()) as {
         series: SeriesItem;

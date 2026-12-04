@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
@@ -56,7 +57,7 @@ export function SeriesPage() {
         if (filters.genre) qs.set('genre', filters.genre);
         if (filters.q) qs.set('q', filters.q);
 
-        const res = await fetch(`/api/series?${qs.toString()}`);
+        const res = await fetch(apiUrl(`/api/series?${qs.toString()}`));
         if (!res.ok) throw new Error('Unable to load series.');
         const data = (await res.json()) as {
           series: SeriesItem[];
