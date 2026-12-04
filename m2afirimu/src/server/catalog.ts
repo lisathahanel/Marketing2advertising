@@ -765,43 +765,88 @@ export async function resolvePosterRawUrl(
   return task;
 }
 
-function extractPlayerSources(html: string): VideoSource[] {
+function isSupportedStreamHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === 'movviez.com' ||
+    host.endsWith('.movviez.com') ||
+    host.endsWith('.b-cdn.net') ||
+    host.endsWith('.r2.dev') ||
+    host.endsWith('.cloudfront.net')
+  );
+}
+
+function extractPlayerSources(html: string, pageUrl: string): VideoSource[] {
   const $ = cheerio.load(html);
   const sources: VideoSource[] = [];
   const seenUrls = new Set<string>();
 
-  const addSource = (rawSrc: string, typeHint?: string) => {
-    const trimmed = rawSrc.trim();
-    if (!trimmed || (!trimmed.startsWith('https://') && !trimmed.startsWith('http://'))) return;
-    if (seenUrls.has(trimmed)) return;
-    seenUrls.add(trimmed);
+  const cleanCandidate = (value: string): string =>
+    value
+      .trim()
+      .replace(/&amp;/gi, '&')
+      .replace(/\\\//g, '/')
+      .replace(/\\u0026/gi, '&')
+      .replace(/^['"`]+|['"`;,]+$/g, '');
 
-    const qMatch = trimmed.match(/(1080|720|480|360)p/i);
+  const addSource = (rawSrc: string, typeHint?: string) => {
+    const candidate = cleanCandidate(rawSrc);
+    if (!candidate || /^(?:blob:|data:|javascript:)/i.test(candidate)) return;
+
+    let parsed: URL;
+    try {
+      parsed = new URL(candidate, pageUrl);
+    } catch {
+      return;
+    }
+    if (!['https:', 'http:'].includes(parsed.protocol)) return;
+    if (!isSupportedStreamHost(parsed.hostname)) return;
+
+    const absoluteUrl = parsed.toString();
+    if (seenUrls.has(absoluteUrl)) return;
+    seenUrls.add(absoluteUrl);
+
+    const qMatch = absoluteUrl.match(/(2160|1440|1080|720|480|360)p/i);
     const sizeNum = qMatch ? Number(qMatch[1]) : 720;
-    const isHls = trimmed.includes('.m3u8') || (typeHint || '').includes('mpegURL');
+    const isHls =
+      /\.m3u8(?:$|[?#])/i.test(absoluteUrl) ||
+      /mpegurl/i.test(typeHint || '');
+    const isDash =
+      /\.mpd(?:$|[?#])/i.test(absoluteUrl) ||
+      /dash\+xml/i.test(typeHint || '');
+
     sources.push({
-      url: registerVideoToken(trimmed),
-      quality: qMatch ? `${qMatch[1]}p` : 'HD MP4',
+      url: registerVideoToken(absoluteUrl),
+      quality: qMatch ? `${qMatch[1]}p` : isHls ? 'HLS' : isDash ? 'DASH' : 'HD',
       size: sizeNum,
-      type: typeHint || (isHls ? 'application/x-mpegURL' : 'video/mp4'),
+      type: typeHint || (isHls ? 'application/vnd.apple.mpegurl' : isDash ? 'application/dash+xml' : 'video/mp4'),
     });
   };
 
-  $('video source').each((_, el) => {
-    addSource($(el).attr('src') || '', $(el).attr('type'));
+  // Standard HTML5 sources, including lazy-loaded source attributes.
+  $('video, source').each((_, el) => {
+    const node = $(el);
+    for (const attr of ['src', 'data-src', 'data-file', 'data-video', 'data-url']) {
+      const value = node.attr(attr);
+      if (value) addSource(value, node.attr('type'));
+    }
   });
 
-  const videoSrc = $('video').attr('src');
-  if (videoSrc) addSource(videoSrc);
-
-  if (sources.length === 0) {
-    const matches = [
-      ...html.matchAll(/(https?:\/\/[^"'\s<>]+(?:secure\.php\?[^"'\s<>]+|\.(?:mp4|m3u8)(?:\?[^"'\s<>]*)?))/gi),
-    ].map((m) => m[1]);
-    for (const m of matches) {
-      addSource(m);
-    }
+  // Some upstream player pages put the actual file in a JavaScript config object.
+  const scriptText = $('script').map((_, el) => $(el).html() || '').get().join('\n');
+  const combined = `${html}\n${scriptText}`;
+  const configPatterns = [
+    /(?:file|src|source|url|hls|mp4|videoUrl|video_url)\\s*[:=]\\s*["'`]([^"'`]+)["'`]/gi,
+    /["'`](?:file|src|source|url|hls|mp4|videoUrl|video_url)["'`]\\s*:\\s*["'`]([^"'`]+)["'`]/gi,
+  ];
+  for (const pattern of configPatterns) {
+    for (const match of combined.matchAll(pattern)) addSource(match[1]);
   }
+
+  // Fallback for URLs embedded in inline scripts or escaped player configuration.
+  const urlPattern =
+    /(?:https?:\\/\\/[^"'\\s<>\\\\]+|\\/(?:secure\\.php|[^"'\\s<>\\\\]+\\.(?:mp4|m3u8|mpd)))(?:\\?[^"'\\s<>\\\\]*)?/gi;
+  for (const match of combined.matchAll(urlPattern)) addSource(match[0]);
 
   return sources.sort((a, b) => b.size - a.size);
 }
@@ -811,7 +856,7 @@ async function fetchPlayerSources(id: string): Promise<VideoSource[]> {
     referer: `${UPSTREAM_ORIGIN}/download.php?id=${encodeURIComponent(id)}`,
   });
   if (!res.ok) return [];
-  return extractPlayerSources(res.text);
+  return extractPlayerSources(res.text, `${UPSTREAM_ORIGIN}/player.php?id=${encodeURIComponent(id)}`);
 }
 
 /**
