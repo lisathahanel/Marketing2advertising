@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { createApp } from './server.ts';
 import { startCatalogSyncLoop } from './src/server/catalog.ts';
 
