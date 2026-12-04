@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
@@ -60,7 +61,7 @@ export function MoviesPage() {
         if (filters.year) qs.set('year', filters.year);
         if (filters.q) qs.set('q', filters.q);
 
-        const res = await fetch(`/api/movies?${qs.toString()}`);
+        const res = await fetch(apiUrl(`/api/movies?${qs.toString()}`));
         if (!res.ok) throw new Error('Unable to load movies.');
         const data = (await res.json()) as {
           movies: MovieItem[];
