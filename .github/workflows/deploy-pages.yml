@@ -33,7 +33,7 @@ jobs:
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
         with:
-          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          project_id: m2-ai-production-514514
 
       - name: Ensure Artifact Registry repository exists
         run: |
@@ -43,13 +43,13 @@ jobs:
       - name: Build standalone M2A FIRIMU backend image
         run: |
           gcloud builds submit m2afirimu \
-            --tag "europe-west2-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/m2a-services/m2afirimu:${GITHUB_SHA}"
+            --tag "europe-west2-docker.pkg.dev/m2-ai-production-514514/m2a-services/m2afirimu:${GITHUB_SHA}"
 
       - name: Deploy M2A FIRIMU backend to Cloud Run
         id: deploy
         run: |
           gcloud run deploy m2afirimu \
-            --image "europe-west2-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/m2a-services/m2afirimu:${GITHUB_SHA}" \
+            --image "europe-west2-docker.pkg.dev/m2-ai-production-514514/m2a-services/m2afirimu:${GITHUB_SHA}" \
             --region europe-west2 \
             --platform managed \
             --allow-unauthenticated \
