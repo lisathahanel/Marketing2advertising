@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import { once } from 'events';
 import {
   fetchVjCatalog,
@@ -15,7 +15,6 @@ import {
   resolvePosterRawUrl,
   resolveVideoToken,
   searchAll,
-  startCatalogSyncLoop,
 } from './src/server/catalog.ts';
 
 function isAllowedImageHost(hostname: string): boolean {
@@ -40,9 +39,8 @@ function isAllowedVideoHost(hostname: string): boolean {
   );
 }
 
-async function startServer() {
+export function createApp(beforeRoutes?: RequestHandler) {
   const app = express();
-  const PORT = Number(process.env.PORT || 8080);
 
   app.disable('x-powered-by');
   app.use(express.json());
@@ -67,6 +65,14 @@ async function startServer() {
     }
     next();
   });
+
+  // The public API lives below /m2afirimu/api while Express routes stay mounted at /api.
+  app.use((req, _res, next) => {
+    if (req.url?.startsWith('/m2afirimu/')) req.url = req.url.slice('/m2afirimu'.length);
+    else if (req.url === '/m2afirimu') req.url = '/';
+    next();
+  });
+  if (beforeRoutes) app.use(beforeRoutes);
 
   app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok', service: 'm2afirimu' }));
 
@@ -403,12 +409,5 @@ async function startServer() {
     }
   });
 
-  // Start background full catalog index crawl & 2-minute live-update polling
-  startCatalogSyncLoop();
-
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`M2A FIRIMU API listening on port ${PORT}`);
-  });
+  return app;
 }
-
-startServer();
