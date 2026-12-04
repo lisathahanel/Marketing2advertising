@@ -1,8 +1,6 @@
-import express from 'express';
-import path from 'path';
-import fs from 'fs';
+import express, { type RequestHandler } from 'express';
 import { once } from 'events';
-import { fileURLToPath } from 'url';
+import { Buffer } from 'node:buffer';
 import {
   fetchVjCatalog,
   getEpisodeDetail,
@@ -18,11 +16,7 @@ import {
   resolvePosterRawUrl,
   resolveVideoToken,
   searchAll,
-  startCatalogSyncLoop,
 } from './src/server/catalog.ts';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 function isAllowedImageHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
@@ -46,12 +40,42 @@ function isAllowedVideoHost(hostname: string): boolean {
   );
 }
 
-async function startServer() {
+export function createApp(beforeRoutes?: RequestHandler) {
   const app = express();
-  const PORT = 3000;
 
   app.disable('x-powered-by');
   app.use(express.json());
+
+  const allowedOrigins = new Set([
+    'https://marketing2advertising.com',
+    'https://www.marketing2advertising.com',
+    'http://localhost:5173',
+  ]);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Range');
+      res.setHeader('Access-Control-Expose-Headers', 'Accept-Ranges,Content-Length,Content-Range,Content-Type');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  // The public API lives below /m2afirimu/api while Express routes stay mounted at /api.
+  app.use((req, _res, next) => {
+    if (req.url?.startsWith('/m2afirimu/')) req.url = req.url.slice('/m2afirimu'.length);
+    else if (req.url === '/m2afirimu') req.url = '/';
+    next();
+  });
+  if (beforeRoutes) app.use(beforeRoutes);
+
+  app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok', service: 'm2afirimu' }));
 
   // Opaque media proxy with strict host allowlist (zero upstream names exposed in URLs)
   app.get('/api/media/:token', async (req, res) => {
@@ -386,32 +410,5 @@ async function startServer() {
     }
   });
 
-  // Start background full catalog index crawl & 2-minute live-update polling
-  startCatalogSyncLoop();
-
-  if (process.env.NODE_ENV !== 'production') {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      const indexFile = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexFile)) {
-        res.sendFile(indexFile);
-      } else {
-        res.status(404).send('App not built');
-      }
-    });
-  }
-
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`M2A FIRIMU server listening on http://localhost:${PORT}`);
-  });
+  return app;
 }
-
-startServer();
