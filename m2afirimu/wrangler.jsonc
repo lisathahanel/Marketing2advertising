@@ -3,7 +3,9 @@
   "name": "m2a-firimu-api",
   "main": "worker.ts",
   "compatibility_date": "2026-12-04",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": false,
   "routes": [
     {
@@ -18,7 +20,9 @@
     }
   ],
   "triggers": {
-    "crons": ["*/5 * * * *"]
+    "crons": [
+      "*/5 * * * *"
+    ]
   },
   "observability": {
     "enabled": true,
@@ -32,5 +36,8 @@
       "enabled": true,
       "head_sampling_rate": 1
     }
+  },
+  "alias": {
+    "stream": "node:stream"
   }
 }
