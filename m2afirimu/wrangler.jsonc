@@ -36,8 +36,5 @@
       "enabled": true,
       "head_sampling_rate": 1
     }
-  },
-  "alias": {
-    "stream": "./stream-shim.ts"
   }
 }
