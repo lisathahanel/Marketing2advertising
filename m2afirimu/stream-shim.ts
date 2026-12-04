@@ -10,5 +10,4 @@ export const PassThrough = nodeStreams.PassThrough;
 export const pipeline = nodeStreams.pipeline;
 export const finished = nodeStreams.finished;
 export const addAbortSignal = nodeStreams.addAbortSignal;
-export const compose = nodeStreams.compose;
 export const promises = nodeStreams.promises;
