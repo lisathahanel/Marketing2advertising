@@ -38,6 +38,6 @@
     }
   },
   "alias": {
-    "stream": "node:stream"
+    "stream": "./stream-shim.ts"
   }
 }
