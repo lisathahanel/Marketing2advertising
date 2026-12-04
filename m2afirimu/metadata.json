@@ -1,0 +1,6 @@
+{
+  "name": "M2A FIRIMU",
+  "description": "Stream Luganda-translated movies, series, and curated VJ collections on M2A FIRIMU.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
