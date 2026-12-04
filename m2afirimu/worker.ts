@@ -5,6 +5,7 @@ import {
   fetchVjCatalog,
   getEpisodeDetail,
   getHomeCatalog,
+  getCatalogStatus,
   getMovieDetail,
   getMoviesCatalog,
   getSeriesCatalog,
@@ -200,15 +201,20 @@ async function proxyVideo(
       return textResponse(request, 'Stream unavailable', upstream.status === 404 ? 404 : 502);
     }
 
+    const finalUrl = new URL(upstream.url || parsed.toString());
+    if (!isAllowedVideoHost(finalUrl.hostname)) {
+      return textResponse(request, 'Redirected stream host not allowed', 403);
+    }
+
     const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
     const isHlsManifest =
-      contentType.includes('mpegurl') || parsed.pathname.toLowerCase().endsWith('.m3u8');
+      contentType.includes('mpegurl') || finalUrl.pathname.toLowerCase().endsWith('.m3u8');
 
     if (isHlsManifest) {
       const playlistText = await upstream.text();
       const rewriteTarget = (candidate: string): string => {
         try {
-          const resolved = new URL(candidate.trim(), parsed.toString());
+          const resolved = new URL(candidate.trim(), finalUrl.toString());
           if (
             (resolved.protocol === 'https:' || resolved.protocol === 'http:') &&
             isAllowedVideoHost(resolved.hostname)
@@ -302,6 +308,10 @@ async function handleRequest(request: Request, env: WorkerEnv): Promise<Response
 
   match = path.match(/^\/api\/video\/([a-f0-9]{16})$/);
   if (match) return proxyVideo(request, match[1], env.CATALOG_CACHE);
+
+  if (path === '/api/status' || path === '/api/catalog-status') {
+    return jsonResponse(request, getCatalogStatus());
+  }
 
   if (path === '/api/home') {
     try {
