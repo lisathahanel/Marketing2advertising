@@ -22,6 +22,11 @@ const STREAM_CACHE_TTL_MS = 30 * 60 * 1000;
 
 const mediaTokenMap = new Map<string, string>();
 const videoTokenMap = new Map<string, string>();
+const pendingTokenWrites: Array<{ kind: 'media' | 'video'; token: string; rawUrl: string }> = [];
+
+export function drainPendingTokenWrites(): Array<{ kind: 'media' | 'video'; token: string; rawUrl: string }> {
+  return pendingTokenWrites.splice(0, pendingTokenWrites.length);
+}
 
 export function resolveMediaToken(token: string): string | null {
   if (!/^[a-f0-9]{16}$/.test(token)) return null;
@@ -35,13 +40,19 @@ export function resolveVideoToken(token: string): string | null {
 
 export function registerVideoToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
-  videoTokenMap.set(token, rawUrl);
+  if (videoTokenMap.get(token) !== rawUrl) {
+    videoTokenMap.set(token, rawUrl);
+    pendingTokenWrites.push({ kind: 'video', token, rawUrl });
+  }
   return apiUrl(`/api/video/${token}`);
 }
 
 export function registerMediaToken(rawUrl: string): string {
   const token = crypto.createHash('sha256').update(rawUrl).digest('hex').slice(0, 16);
-  mediaTokenMap.set(token, rawUrl);
+  if (mediaTokenMap.get(token) !== rawUrl) {
+    mediaTokenMap.set(token, rawUrl);
+    pendingTokenWrites.push({ kind: 'media', token, rawUrl });
+  }
   return apiUrl(`/api/media/${token}`);
 }
 
@@ -162,6 +173,7 @@ export function importCatalogState(snapshot: string): void {
   state.fullCrawlPromise = null;
   state.syncLoopStarted = false;
 
+  pendingTokenWrites.length = 0;
   mediaTokenMap.clear();
   for (const [key, value] of mapFrom<string, string>(data.mediaTokenMap)) mediaTokenMap.set(key, value);
   videoTokenMap.clear();
