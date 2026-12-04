@@ -1,8 +1,5 @@
 import express from 'express';
-import path from 'path';
-import fs from 'fs';
 import { once } from 'events';
-import { fileURLToPath } from 'url';
 import {
   fetchVjCatalog,
   getEpisodeDetail,
@@ -20,9 +17,6 @@ import {
   searchAll,
   startCatalogSyncLoop,
 } from './src/server/catalog.ts';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 function isAllowedImageHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
