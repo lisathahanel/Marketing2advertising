@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { VjItem } from '../types/catalog';
@@ -19,7 +20,7 @@ export function VjsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/vjs');
+      const res = await fetch(apiUrl('/api/vjs'));
       if (!res.ok) throw new Error('Unable to load VJs.');
       const data = (await res.json()) as { vjs: VjItem[]; requiresAuth?: boolean };
       setVjs(data.vjs);
