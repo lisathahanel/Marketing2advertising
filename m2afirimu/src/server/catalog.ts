@@ -12,11 +12,11 @@ import type {
 } from '../types/catalog.ts';
 
 const UPSTREAM_ORIGIN = 'https://movviez.com';
-const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || '').replace(/\/+$/, '');
+const PUBLIC_API_ORIGIN = '/m2afirimu';
 const apiUrl = (path: string) => `${PUBLIC_API_ORIGIN}${path}`;
 const FETCH_TIMEOUT_MS = 10000;
 const LATEST_SYNC_INTERVAL_MS = 2 * 60 * 1000;
-const LATEST_STALE_ON_REQUEST_MS = 90 * 1000;
+const LATEST_STALE_ON_REQUEST_MS = 4 * 60 * 1000;
 const FULL_CRAWL_INTERVAL_MS = 30 * 60 * 1000;
 const STREAM_CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -104,6 +104,70 @@ const state: CatalogState = {
   fullCrawlPromise: null,
   syncLoopStarted: false,
 };
+
+/** Serialize the catalogue and opaque media tokens for Cloudflare KV snapshots. */
+export function exportCatalogState(): string {
+  return JSON.stringify({
+    version: 1,
+    movies: [...state.movies],
+    series: [...state.series],
+    vjs: [...state.vjs],
+    vjNameBySlug: [...state.vjNameBySlug],
+    genreNameBySlug: [...state.genreNameBySlug],
+    genres: state.genres,
+    episodes: [...state.episodes],
+    movieIdBySlug: [...state.movieIdBySlug],
+    seriesParamsBySlug: [...state.seriesParamsBySlug],
+    episodeIdBySlug: [...state.episodeIdBySlug],
+    rawPosterUrlByKey: [...state.rawPosterUrlByKey],
+    movieOrderScore: [...state.movieOrderScore],
+    seriesOrderScore: [...state.seriesOrderScore],
+    movieSources: [...state.movieSources],
+    episodeSources: [...state.episodeSources],
+    lastLatestSyncAt: state.lastLatestSyncAt,
+    lastFullCrawlAt: state.lastFullCrawlAt,
+    mediaTokenMap: [...mediaTokenMap],
+    videoTokenMap: [...videoTokenMap],
+  });
+}
+
+/** Restore a previously persisted catalogue snapshot after a Worker isolate starts. */
+export function importCatalogState(snapshot: string): void {
+  const data = JSON.parse(snapshot) as Record<string, unknown>;
+  if (data.version !== 1) throw new Error('Unsupported catalogue snapshot version');
+
+  const mapFrom = <K, V>(value: unknown): Map<K, V> =>
+    new Map(Array.isArray(value) ? (value as Array<[K, V]>) : []);
+
+  state.movies = mapFrom(data.movies);
+  state.series = mapFrom(data.series);
+  state.vjs = mapFrom(data.vjs);
+  state.vjNameBySlug = mapFrom(data.vjNameBySlug);
+  state.genreNameBySlug = mapFrom(data.genreNameBySlug);
+  state.genres = Array.isArray(data.genres) ? (data.genres as string[]) : [];
+  state.episodes = mapFrom(data.episodes);
+  state.movieIdBySlug = mapFrom(data.movieIdBySlug);
+  state.seriesParamsBySlug = mapFrom(data.seriesParamsBySlug);
+  state.episodeIdBySlug = mapFrom(data.episodeIdBySlug);
+  state.rawPosterUrlByKey = mapFrom(data.rawPosterUrlByKey);
+  state.posterFetchPending = new Map();
+  state.movieOrderScore = mapFrom(data.movieOrderScore);
+  state.seriesOrderScore = mapFrom(data.seriesOrderScore);
+  state.movieSources = mapFrom(data.movieSources);
+  state.episodeSources = mapFrom(data.episodeSources);
+  state.lastLatestSyncAt = Number(data.lastLatestSyncAt) || 0;
+  state.lastFullCrawlAt = Number(data.lastFullCrawlAt) || 0;
+  state.isCrawlingFull = false;
+  state.latestSyncPromise = null;
+  state.fullCrawlPromise = null;
+  state.syncLoopStarted = false;
+
+  mediaTokenMap.clear();
+  for (const [key, value] of mapFrom<string, string>(data.mediaTokenMap)) mediaTokenMap.set(key, value);
+  videoTokenMap.clear();
+  for (const [key, value] of mapFrom<string, string>(data.videoTokenMap)) videoTokenMap.set(key, value);
+}
+
 
 // Concurrency limiter for lazy poster lookups
 let activePosterLookups = 0;
