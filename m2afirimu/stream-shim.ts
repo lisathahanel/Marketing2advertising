@@ -1,7 +1,7 @@
 import * as nodeStreams from 'node:stream';
 
 export default nodeStreams;
-export const Stream = nodeStreams.Stream;
+export const Stream = nodeStreams.Stream ?? nodeStreams.Readable;
 export const Readable = nodeStreams.Readable;
 export const Writable = nodeStreams.Writable;
 export const Duplex = nodeStreams.Duplex;
