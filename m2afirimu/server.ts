@@ -1,5 +1,6 @@
 import express, { type RequestHandler } from 'express';
 import { once } from 'events';
+import { Buffer } from 'node:buffer';
 import {
   fetchVjCatalog,
   getEpisodeDetail,
