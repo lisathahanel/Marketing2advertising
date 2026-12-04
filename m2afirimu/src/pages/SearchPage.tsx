@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -35,7 +36,7 @@ export function SearchPage() {
     setError('');
     setSearchedQuery(trimmed);
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
+      const res = await fetch(apiUrl(`/api/search?q=${encodeURIComponent(trimmed)}`));
       if (!res.ok) throw new Error('Search unavailable.');
       const data = (await res.json()) as {
         movies: MovieItem[];
