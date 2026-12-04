@@ -12,7 +12,7 @@ import type {
 } from '../types/catalog.ts';
 
 const UPSTREAM_ORIGIN = 'https://movviez.com';
-const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || '').replace(/\\/+$/, '');
+const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || '').replace(/\/+$/, '');
 const apiUrl = (path: string) => `${PUBLIC_API_ORIGIN}${path}`;
 const FETCH_TIMEOUT_MS = 10000;
 const LATEST_SYNC_INTERVAL_MS = 2 * 60 * 1000;
