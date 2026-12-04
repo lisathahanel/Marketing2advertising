@@ -1,3 +1,6 @@
+import { apiUrl } from '../lib/api';
+import heroImage from '../assets/images/m2a_cinema_hero_1796361797197.jpg';
+import studioImage from '../assets/images/m2a_vj_studio_1796361797240.jpg';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Play, Search } from 'lucide-react';
@@ -10,8 +13,8 @@ import {
 } from '../components/CatalogStates';
 import { PosterImage } from '../components/PosterImage';
 
-const HERO_IMAGE = '/src/assets/images/m2a_cinema_hero_1796361797197.jpg';
-const STUDIO_IMAGE = '/src/assets/images/m2a_vj_studio_1796361797240.jpg';
+const HERO_IMAGE = heroImage;
+const STUDIO_IMAGE = studioImage;
 
 export function HomePage() {
   const [data, setData] = useState<HomeCatalogData | null>(null);
@@ -24,7 +27,7 @@ export function HomePage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/home');
+      const res = await fetch(apiUrl('/api/home'));
       if (!res.ok) throw new Error('Failed to load catalog.');
       const json = (await res.json()) as HomeCatalogData;
       setData(json);
