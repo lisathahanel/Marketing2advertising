@@ -17,7 +17,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  deploy-m2afirimu-backend:
+    runs-on: ubuntu-latest
+    outputs:
+      service_url: ${{ steps.deploy.outputs.service_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Ensure Artifact Registry repository exists
+        run: |
+          gcloud artifacts repositories describe m2a-services --location=europe-west2 >/dev/null 2>&1 || \
+            gcloud artifacts repositories create m2a-services --repository-format=docker --location=europe-west2 --description="M2A application containers"
+
+      - name: Build standalone M2A FIRIMU backend image
+        run: |
+          gcloud builds submit m2afirimu \
+            --tag "europe-west2-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/m2a-services/m2afirimu:${GITHUB_SHA}"
+
+      - name: Deploy M2A FIRIMU backend to Cloud Run
+        id: deploy
+        run: |
+          gcloud run deploy m2afirimu \
+            --image "europe-west2-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/m2a-services/m2afirimu:${GITHUB_SHA}" \
+            --region europe-west2 \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --set-env-vars "NODE_ENV=production,PORT=8080" \
+            --quiet
+          SERVICE_URL="$(gcloud run services describe m2afirimu --region=europe-west2 --format='value(status.url)')"
+          test -n "$SERVICE_URL"
+          gcloud run services update m2afirimu --region=europe-west2 --update-env-vars "PUBLIC_API_ORIGIN=$SERVICE_URL" --quiet
+          echo "service_url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
+          echo "M2A FIRIMU backend deployed at $SERVICE_URL"
+
   build:
+    needs: deploy-m2afirimu-backend
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
