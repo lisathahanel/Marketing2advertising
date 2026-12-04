@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
@@ -26,7 +27,7 @@ export function VjDetailPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/vj/${encodeURIComponent(slug)}`);
+      const res = await fetch(apiUrl(`/api/vj/${encodeURIComponent(slug)}`));
       if (!res.ok) throw new Error('VJ profile could not be loaded.');
       const data = (await res.json()) as {
         vj: VjItem | null;
