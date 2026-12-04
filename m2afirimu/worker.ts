@@ -372,8 +372,8 @@ async function handleRequest(request: Request, env: WorkerEnv): Promise<Response
         return jsonResponse(request, { error: 'VJ profile not found.' }, 404);
       }
       const [{ movies, requiresAuth }, { series }] = await Promise.all([
-        getMoviesCatalog({ vj: slug, limit: 100 }),
-        getSeriesCatalog({ vj: slug, limit: 100 }),
+        getMoviesCatalog({ vj: slug, limit: 5000 }),
+        getSeriesCatalog({ vj: slug, limit: 5000 }),
       ]);
       return jsonResponse(request, { vj, movies, series, requiresAuth });
     } catch {
