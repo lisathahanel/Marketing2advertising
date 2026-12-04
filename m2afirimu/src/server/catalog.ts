@@ -85,6 +85,10 @@ interface CatalogState {
   episodeSources: Map<string, CachedSources>;
   lastLatestSyncAt: number;
   lastFullCrawlAt: number;
+  fullCrawlMoviePage: number;
+  fullCrawlSeriesPage: number;
+  fullCrawlMovieMaxPage: number;
+  fullCrawlSeriesMaxPage: number;
   isCrawlingFull: boolean;
   latestSyncPromise: Promise<void> | null;
   fullCrawlPromise: Promise<void> | null;
@@ -110,6 +114,10 @@ const state: CatalogState = {
   episodeSources: new Map(),
   lastLatestSyncAt: 0,
   lastFullCrawlAt: 0,
+  fullCrawlMoviePage: 0,
+  fullCrawlSeriesPage: 0,
+  fullCrawlMovieMaxPage: 0,
+  fullCrawlSeriesMaxPage: 0,
   isCrawlingFull: false,
   latestSyncPromise: null,
   fullCrawlPromise: null,
@@ -137,6 +145,10 @@ export function exportCatalogState(): string {
     episodeSources: [...state.episodeSources],
     lastLatestSyncAt: state.lastLatestSyncAt,
     lastFullCrawlAt: state.lastFullCrawlAt,
+    fullCrawlMoviePage: state.fullCrawlMoviePage,
+    fullCrawlSeriesPage: state.fullCrawlSeriesPage,
+    fullCrawlMovieMaxPage: state.fullCrawlMovieMaxPage,
+    fullCrawlSeriesMaxPage: state.fullCrawlSeriesMaxPage,
     mediaTokenMap: [...mediaTokenMap],
     videoTokenMap: [...videoTokenMap],
   });
@@ -168,6 +180,10 @@ export function importCatalogState(snapshot: string): void {
   state.episodeSources = mapFrom(data.episodeSources);
   state.lastLatestSyncAt = Number(data.lastLatestSyncAt) || 0;
   state.lastFullCrawlAt = Number(data.lastFullCrawlAt) || 0;
+  state.fullCrawlMoviePage = Number(data.fullCrawlMoviePage) || 0;
+  state.fullCrawlSeriesPage = Number(data.fullCrawlSeriesPage) || 0;
+  state.fullCrawlMovieMaxPage = Number(data.fullCrawlMovieMaxPage) || 0;
+  state.fullCrawlSeriesMaxPage = Number(data.fullCrawlSeriesMaxPage) || 0;
   state.isCrawlingFull = false;
   state.latestSyncPromise = null;
   state.fullCrawlPromise = null;
@@ -857,79 +873,131 @@ export async function syncLatestUpdates(): Promise<void> {
  * Crawl ALL pages of movies.php and series.php?sort=new in gentle parallel batches
  * so the entire upstream catalog is indexed and stays refreshed every 30 minutes.
  */
+/**
+ * Incremental full catalogue crawl. A Cloudflare Cron invocation processes a
+ * bounded number of pages and persists its cursors in KV, so a 3,600+ item
+ * catalogue can be indexed across many scheduled invocations without relying
+ * on one long-running Worker execution or in-memory timers.
+ */
 export async function crawlAllPagesInBackground(force = false): Promise<void> {
-  if (state.fullCrawlPromise) {
-    return state.fullCrawlPromise;
-  }
+  if (state.fullCrawlPromise) return state.fullCrawlPromise;
   const now = Date.now();
-  if (!force && state.lastFullCrawlAt > 0 && now - state.lastFullCrawlAt < FULL_CRAWL_INTERVAL_MS) {
+  const hasPendingCrawl =
+    state.fullCrawlMoviePage > 0 || state.fullCrawlSeriesPage > 0;
+
+  if (
+    !force &&
+    !hasPendingCrawl &&
+    state.lastFullCrawlAt > 0 &&
+    now - state.lastFullCrawlAt < FULL_CRAWL_INTERVAL_MS
+  ) {
     return;
   }
 
   state.fullCrawlPromise = (async () => {
     state.isCrawlingFull = true;
     try {
-      const crawlBase = Date.now() * 1000;
-      const [mPage1, sPage1] = await Promise.all([
-        fetchUpstream('/movies.php?sort=new&page=1'),
-        fetchUpstream('/series.php?sort=new&page=1'),
-      ]);
-
-      let totalMoviePages = 1;
-      let totalSeriesPages = 1;
-
-      if (mPage1.ok) {
-        const parsed = parseListingHtml(mPage1.text, { orderBase: crawlBase, pageNumber: 1 });
-        parsed.movies.forEach(upsertMovie);
-        totalMoviePages = Math.min(Math.max(parsed.maxPage, 1), 300);
+      if (force) {
+        state.fullCrawlMoviePage = 0;
+        state.fullCrawlSeriesPage = 0;
+        state.fullCrawlMovieMaxPage = 0;
+        state.fullCrawlSeriesMaxPage = 0;
       }
 
-      if (sPage1.ok) {
-        const parsed = parseListingHtml(sPage1.text, { orderBase: crawlBase, pageNumber: 1 });
-        parsed.series.forEach(upsertSeries);
-        totalSeriesPages = Math.min(Math.max(parsed.maxPage, 1), 150);
-      }
+      // Bootstrap each listing once and persist the discovered last page.
+      if (state.fullCrawlMoviePage === 0) state.fullCrawlMoviePage = 1;
+      if (state.fullCrawlSeriesPage === 0) state.fullCrawlSeriesPage = 1;
 
-      const BATCH_SIZE = 8;
-
-      // Crawl all series pages first (fast, ~48 pages)
-      for (let start = 2; start <= totalSeriesPages; start += BATCH_SIZE) {
-        const pages = [];
-        for (let p = start; p < start + BATCH_SIZE && p <= totalSeriesPages; p++) {
-          pages.push(p);
-        }
-        await Promise.all(
-          pages.map(async (p) => {
-            const res = await fetchUpstream(`/series.php?sort=new&page=${p}`);
-            if (!res.ok) return;
-            const parsed = parseListingHtml(res.text, { orderBase: crawlBase, pageNumber: p });
-            parsed.series.forEach(upsertSeries);
-          })
-        );
-        recomputeVjStats();
-      }
-
-      // Crawl all movie pages (~181 pages)
-      for (let start = 2; start <= totalMoviePages; start += BATCH_SIZE) {
-        const pages = [];
-        for (let p = start; p < start + BATCH_SIZE && p <= totalMoviePages; p++) {
-          pages.push(p);
-        }
-        await Promise.all(
-          pages.map(async (p) => {
-            const res = await fetchUpstream(`/movies.php?sort=new&page=${p}`);
-            if (!res.ok) return;
-            const parsed = parseListingHtml(res.text, { orderBase: crawlBase, pageNumber: p });
-            parsed.movies.forEach(upsertMovie);
-          })
-        );
-        if (start % 32 === 2) {
-          recomputeVjStats();
+      if (state.fullCrawlMoviePage === 1) {
+        const res = await fetchUpstream('/movies.php?sort=new&page=1');
+        if (res.ok) {
+          const parsed = parseListingHtml(res.text, {
+            orderBase: Date.now() * 1000,
+            pageNumber: 1,
+          });
+          parsed.movies.forEach(upsertMovie);
+          state.fullCrawlMovieMaxPage = Math.min(Math.max(parsed.maxPage, 1), 1000);
+          state.fullCrawlMoviePage = 2;
         }
       }
+
+      if (state.fullCrawlSeriesPage === 1) {
+        const res = await fetchUpstream('/series.php?sort=new&page=1');
+        if (res.ok) {
+          const parsed = parseListingHtml(res.text, {
+            orderBase: Date.now() * 1000,
+            pageNumber: 1,
+          });
+          parsed.series.forEach(upsertSeries);
+          state.fullCrawlSeriesMaxPage = Math.min(Math.max(parsed.maxPage, 1), 500);
+          state.fullCrawlSeriesPage = 2;
+        }
+      }
+
+      const PAGE_BATCH_SIZE = 6;
+      const MAX_PAGES_PER_RUN = 12;
+
+      const crawlBatch = async (
+        kind: 'movies' | 'series',
+      ): Promise<void> => {
+        const isMovies = kind === 'movies';
+        let page = isMovies ? state.fullCrawlMoviePage : state.fullCrawlSeriesPage;
+        const maxPage = isMovies ? state.fullCrawlMovieMaxPage : state.fullCrawlSeriesMaxPage;
+        if (page < 2 || maxPage < 2 || page > maxPage) return;
+
+        const stopAt = Math.min(maxPage, page + MAX_PAGES_PER_RUN - 1);
+        let firstFailedPage = 0;
+        for (let batchStart = page; batchStart <= stopAt; batchStart += PAGE_BATCH_SIZE) {
+          const batchEnd = Math.min(stopAt, batchStart + PAGE_BATCH_SIZE - 1);
+          const results = await Promise.all(
+            Array.from({ length: batchEnd - batchStart + 1 }, (_, i) => batchStart + i)
+              .map(async (pageNumber) => {
+                const res = await fetchUpstream(
+                  `/${kind}.php?sort=new&page=${pageNumber}`,
+                );
+                if (!res.ok) return { pageNumber, ok: false as const };
+                const parsed = parseListingHtml(res.text, {
+                  orderBase: Date.now() * 1000,
+                  pageNumber,
+                });
+                if (isMovies) parsed.movies.forEach(upsertMovie);
+                else parsed.series.forEach(upsertSeries);
+                return { pageNumber, ok: true as const };
+              }),
+          );
+
+          const failed = results.filter((result) => !result.ok).map((result) => result.pageNumber);
+          if (failed.length) {
+            firstFailedPage = Math.min(...failed);
+            break;
+          }
+        }
+
+        const nextPage = firstFailedPage || stopAt + 1;
+        if (isMovies) state.fullCrawlMoviePage = nextPage;
+        else state.fullCrawlSeriesPage = nextPage;
+      };
+
+      // Bound both page groups per invocation; Cron continues from the saved cursors.
+      await crawlBatch('series');
+      await crawlBatch('movies');
 
       recomputeVjStats();
-      state.lastFullCrawlAt = Date.now();
+
+      const moviesDone =
+        state.fullCrawlMovieMaxPage > 0 &&
+        state.fullCrawlMoviePage > state.fullCrawlMovieMaxPage;
+      const seriesDone =
+        state.fullCrawlSeriesMaxPage > 0 &&
+        state.fullCrawlSeriesPage > state.fullCrawlSeriesMaxPage;
+
+      if (moviesDone && seriesDone) {
+        state.lastFullCrawlAt = Date.now();
+        state.fullCrawlMoviePage = 0;
+        state.fullCrawlSeriesPage = 0;
+        state.fullCrawlMovieMaxPage = 0;
+        state.fullCrawlSeriesMaxPage = 0;
+      }
     } finally {
       state.isCrawlingFull = false;
       state.fullCrawlPromise = null;
@@ -937,6 +1005,22 @@ export async function crawlAllPagesInBackground(force = false): Promise<void> {
   })();
 
   return state.fullCrawlPromise;
+}
+
+/** Small status payload used by the public health endpoint while debugging sync. */
+export function getCatalogStatus() {
+  return {
+    moviesCount: state.movies.size,
+    seriesCount: state.series.size,
+    vjsCount: state.vjs.size,
+    lastLatestSyncAt: state.lastLatestSyncAt,
+    lastFullCrawlAt: state.lastFullCrawlAt,
+    fullCrawlMoviePage: state.fullCrawlMoviePage,
+    fullCrawlMovieMaxPage: state.fullCrawlMovieMaxPage,
+    fullCrawlSeriesPage: state.fullCrawlSeriesPage,
+    fullCrawlSeriesMaxPage: state.fullCrawlSeriesMaxPage,
+    crawling: state.isCrawlingFull,
+  };
 }
 
 export function startCatalogSyncLoop(): void {
