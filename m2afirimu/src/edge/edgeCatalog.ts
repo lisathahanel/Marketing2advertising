@@ -934,7 +934,7 @@ export async function handleEdgeApi(
       let maxPage = 1;
       for (const r of responses) {
         if (!r.ok) continue;
-        for (const match of r.text.matchAll(/[?&]page=(\\d+)/g)) {
+        for (const match of r.text.matchAll(/[?&]page=(\d+)/g)) {
           const pageNumber = Number(match[1]);
           if (Number.isFinite(pageNumber) && pageNumber > maxPage) maxPage = pageNumber;
         }
