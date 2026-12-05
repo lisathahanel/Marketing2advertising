@@ -573,6 +573,9 @@ export async function fetchUpstreamHtml(
           'User-Agent': NETO_APP_USER_AGENT,
           Accept: 'text/html,application/xhtml+xml,application/json,*/*',
           Referer: referer || `${origin}/`,
+          ...(new URL(origin).hostname.toLowerCase().endsWith('movviez.com')
+            ? { Origin: origin }
+            : {}),
         },
       });
       if (!res.ok) {
