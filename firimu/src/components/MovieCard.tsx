@@ -32,7 +32,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
     typeof progressPct === 'number' && Number.isFinite(progressPct) && progressPct > 0;
 
   const cardContent = (
-
+    <>
       <div className="disney-card-frame relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/[0.1] bg-[#0E111E] group-hover:scale-[1.03] group-hover:border-white/80 group-focus-visible:ring-2 group-focus-visible:ring-[#0063E5]">
         <PosterImage
           src={item.posterUrl}
@@ -78,8 +78,8 @@ export const MovieCard: React.FC<MovieCardProps> = ({
           <span>{partCountText}</span>
         </div>
       </div>
-
-    );
+    </>
+  );
 
   const isM2AItem = item.pathname.startsWith('https://marketing2advertising.com/m2afirimu/');
 
