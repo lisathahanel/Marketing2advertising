@@ -11,8 +11,8 @@ import {
 } from '../components/CatalogStates';
 import { PosterImage } from '../components/PosterImage';
 
-const HERO_IMAGE = '/src/assets/images/m2a_cinema_hero_1796361797197.jpg';
-const STUDIO_IMAGE = '/src/assets/images/m2a_vj_studio_1796361797240.jpg';
+const HERO_IMAGE = `${import.meta.env.BASE_URL}src/assets/images/m2a_cinema_hero_1796361797197.jpg`;
+const STUDIO_IMAGE = `${import.meta.env.BASE_URL}src/assets/images/m2a_vj_studio_1796361797240.jpg`;
 
 export function HomePage() {
   const cachedHome = getCachedJson<HomeCatalogData>('/api/home');
