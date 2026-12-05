@@ -255,6 +255,25 @@ export const CatalogueProvider: React.FC<{children: React.ReactNode}> = ({
     void fetchCatalogue(false);
   }, [fetchCatalogue]);
 
+  // Keep the live M2A catalogue in sync while Firimu remains open.
+  // loadCatalogue applies its 10-minute cache, so this does not refetch on every check.
+  useEffect(() => {
+    const syncLiveCatalogue = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
+        void fetchCatalogue(false);
+      }
+    };
+    const timer = window.setInterval(syncLiveCatalogue, CLIENT_CACHE_TTL_MS);
+    document.addEventListener('visibilitychange', syncLiveCatalogue);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncLiveCatalogue);
+    };
+  }, [fetchCatalogue]);
+
   // Purge any expired 24-hour offline entries on mount and every 60 seconds
   useEffect(() => {
     const syncExpiry = async () => {
