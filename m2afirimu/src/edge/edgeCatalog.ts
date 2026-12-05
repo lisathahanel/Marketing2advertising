@@ -8,6 +8,7 @@ import type {
 import {
   GOLOMU_ORIGIN,
   IZENGAD_ORIGIN,
+  MOVVIEZ_ORIGIN,
   NETOWATCH_COLLECTION_GENRE_LABEL,
   NETOWATCH_SERIES_COLLECTIONS,
   NETO_APP_USER_AGENT,
@@ -432,6 +433,32 @@ export async function handleEdgeApi(
   const registerMedia = (rawUrl: string) => `${PUBLIC_API_PREFIX}/media/${encodeOpaqueUrl(rawUrl, secret)}`;
   const registerVideo = (rawUrl: string) => `${PUBLIC_API_PREFIX}/video/${encodeOpaqueUrl(rawUrl, secret)}`;
 
+  // Resolve Movviez movie and episode streams only when playback is requested.
+  // Signed URLs are deliberately returned as opaque M2A tokens and are never cached.
+  if (pathname.startsWith('/api/movviez/player/')) {
+    const id = pathname.slice('/api/movviez/player/'.length);
+    if (!/^\\d{1,12}$/.test(id)) {
+      return jsonResponse({ error: 'Invalid Movviez player identifier.' }, 400);
+    }
+    const playerPage = await fetchUpstreamHtml(
+      `/player.php?id=${encodeURIComponent(id)}`,
+      `${MOVVIEZ_ORIGIN}/`,
+      MOVVIEZ_ORIGIN
+    );
+    if (!playerPage.ok) {
+      return jsonResponse(
+        { error: 'Movviez player is temporarily unavailable.' },
+        playerPage.status === 404 ? 404 : 502
+      );
+    }
+    const sources = extractPlayerSourcesFast(playerPage.text, registerVideo);
+    const titleTag = playerPage.text.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || '';
+    const title = htmlText(titleTag)
+      .replace(/^play\\s*[-|:]\\s*/i, '')
+      .replace(/\\s*[-|:]\\s*movviez\\s*$/i, '');
+    return jsonResponse({ provider: 'movviez', id, title, sources }, sources.length ? 200 : 503, 0);
+  }
+
   // 1. Opaque Image Proxy
   if (pathname.startsWith('/api/media/')) {
     const token = pathname.slice('/api/media/'.length);
@@ -571,14 +598,19 @@ export async function handleEdgeApi(
       const maxChunk = isInitialOpenZero ? 1024 * 1024 : 12 * 1024 * 1024;
 
       const buildEdgeVideoHeaders = (uStr: string): Headers => {
-        const uHost = new URL(uStr).hostname;
+        const uHost = new URL(uStr).hostname.toLowerCase();
         const isShow = isSupportedShowHost(uHost);
+        const isMovviez = uHost === 'cdn.movviez.com';
         const h = new Headers({
           'User-Agent': isShow
             ? NETO_APP_USER_AGENT
             : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
         });
         if (isShow) h.set('Referer', `${new URL(uStr).origin}/`);
+        if (isMovviez) {
+          h.set('Referer', `${MOVVIEZ_ORIGIN}/`);
+          h.set('Origin', MOVVIEZ_ORIGIN);
+        }
         const clamped = clampRangeHeader(rawRange, maxChunk);
         if (clamped) h.set('Range', clamped);
         return h;
