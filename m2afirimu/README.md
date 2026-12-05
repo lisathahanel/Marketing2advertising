@@ -18,7 +18,7 @@ bun install
 bun run dev
 ```
 
-The local Express development server runs at `http://localhost:3000`.
+The local Express development server runs at `http://localhost:3000/m2afirimu/`.
 
 ## Build and type-check
 
