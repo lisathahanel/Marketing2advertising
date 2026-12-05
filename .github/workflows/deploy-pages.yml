@@ -311,6 +311,41 @@ jobs:
           test "$STATION_URL_COUNT" -gt 0
           echo "Radio sitemap verified with $STATION_URL_COUNT individual station URLs."
 
+      # Replace only the domain-root homepage with the new m2a2ma app.
+      # Existing standalone apps and Blogger/static content remain in their own paths.
+      - name: Build and publish m2a2ma as the main homepage
+        run: |
+          set -eu
+          cd m2a2ma
+          bun install --frozen-lockfile
+          bun run lint
+          bun run test
+          bun run build
+          test -s dist/index.html
+          grep -Fq 'marketing2advertising' dist/index.html
+          cd ..
+          # Keep the site's existing all-content sitemap and robots policy.
+          if [ -s dist/sitemap.xml ]; then cp dist/sitemap.xml "$RUNNER_TEMP/m2a-site-sitemap.xml"; fi
+          if [ -s dist/robots.txt ]; then cp dist/robots.txt "$RUNNER_TEMP/m2a-site-robots.txt"; fi
+          # Remove the previous root app's bundles and generated tool routes.
+          rm -rf dist/assets dist/tools dist/src dist/sw.js dist/workbox-*.js dist/registerSW.js dist/manifest.webmanifest
+          # Publish m2a2ma at /, not /m2a2ma/, so its canonical URLs and tool routes work.
+          cp -a m2a2ma/dist/. dist/
+          # Preserve the existing site-wide crawl files rather than replacing them
+          # with the new app's tools-only sitemap.
+          if [ -s "$RUNNER_TEMP/m2a-site-sitemap.xml" ]; then cp "$RUNNER_TEMP/m2a-site-sitemap.xml" dist/sitemap.xml; fi
+          if [ -s "$RUNNER_TEMP/m2a-site-robots.txt" ]; then cp "$RUNNER_TEMP/m2a-site-robots.txt" dist/robots.txt; fi
+          test -s dist/index.html
+          grep -Fq '21 Free Market' dist/index.html
+          test -d dist/assets
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/tools
+          test -s dist/firimu/index.html
+          test -s dist/m2afirimu/index.html
+          test -s dist/tv/index.html
+          echo "New m2a2ma app is published at the domain root; standalone apps remain available."
+
       # vfrrxx remains a separate app source for the planned /radio/ section.
       # Do not copy its build into dist/: the original M2A app built above must
       # remain at the domain root until the new main app is ready.
