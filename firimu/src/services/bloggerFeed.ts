@@ -526,8 +526,25 @@ export async function loadCatalogue(forceRefresh = false): Promise<CatalogueSnap
       } catch (err) {
         const cached = loadStoredSnapshot();
         if (cached) {
-          memorySnapshot = cached;
-          return cached;
+          const combinedSnapshot = await mergeLiveM2ACatalogue(cached);
+          memorySnapshot = combinedSnapshot;
+          saveStoredSnapshot(combinedSnapshot);
+          return combinedSnapshot;
+        }
+
+        // Keep the Firimu catalogue useful even if Blogger is blocked or offline.
+        const m2aOnlyItems = await loadM2AAdditions([]);
+        if (m2aOnlyItems.length > 0) {
+          const m2aOnlySnapshot: CatalogueSnapshot = {
+            items: m2aOnlyItems,
+            genres: Array.from(new Set(m2aOnlyItems.flatMap((item) => item.genres))),
+            vjs: Array.from(new Set(m2aOnlyItems.map((item) => item.vjName))),
+            fetchedAt: Date.now(),
+            source: 'api',
+          };
+          memorySnapshot = m2aOnlySnapshot;
+          saveStoredSnapshot(m2aOnlySnapshot);
+          return m2aOnlySnapshot;
         }
         throw err;
       }
