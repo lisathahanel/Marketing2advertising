@@ -572,6 +572,7 @@ export async function handleEdgeApi(
       }
 
       const isLikelyHls = parsed.pathname.toLowerCase().endsWith('.m3u8');
+      const isMovviezStream = parsed.hostname.toLowerCase() === 'cdn.movviez.com';
       let targetUrl = parsed.toString();
       if (!isLikelyHls && parsed.hostname.toLowerCase().endsWith('dropbox.com')) {
         targetUrl = await resolveDirectVideoUrl(targetUrl);
@@ -617,7 +618,7 @@ export async function handleEdgeApi(
       }
 
       if (!upstream.ok && upstream.status !== 206) {
-        if (upstream.status === 429 && !isLikelyHls) {
+        if (upstream.status === 429 && !isLikelyHls && !isMovviezStream) {
           return new Response(null, {
             status: 302,
             headers: {
