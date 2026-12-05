@@ -265,7 +265,9 @@ export async function handleEdgeApi(
   _ctx: EdgeExecutionContext
 ): Promise<Response> {
   const url = new URL(request.url);
-  const pathname = url.pathname;
+  const pathname = url.pathname.startsWith('/m2afirimu')
+    ? url.pathname.slice('/m2afirimu'.length) || '/'
+    : url.pathname;
   const secret = env.TOKEN_SECRET;
 
   const registerMedia = (rawUrl: string) => `${PUBLIC_API_PREFIX}/media/${encodeOpaqueUrl(rawUrl, secret)}`;
