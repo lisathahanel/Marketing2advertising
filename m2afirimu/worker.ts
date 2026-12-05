@@ -24,14 +24,12 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
-    // The shared API handler uses /api/* internally; strip the public app prefix
-    // while preserving the original query string and request headers.
-    url.pathname = url.pathname.slice(APP_PREFIX.length) || '/';
-    const apiRequest = new Request(url.toString(), request);
+    // The API handler normalizes /m2afirimu/api/* internally. Keep the original
+    // URL intact so edge-cache keys remain isolated from the main M2A API.
     const executionContext: EdgeExecutionContext = {
       waitUntil: (promise) => context.waitUntil(promise),
     };
 
-    return handleEdgeApi(apiRequest, env, executionContext);
+    return handleEdgeApi(request, env, executionContext);
   },
 };
