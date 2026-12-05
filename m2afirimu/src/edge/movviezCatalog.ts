@@ -282,9 +282,19 @@ function buildVjs(state: CatalogState): VjItem[] {
     .sort((a, b) => b.movieCount + b.seriesCount - a.movieCount - a.seriesCount);
 }
 
+function stripProviderBrand(value: string | undefined, title = '', vjName = ''): string {
+  let cleaned = text(value || '').replace(/\\s*[-|]\\s*Movviez\\s*$/i, '');
+  const suffix = ' - ' + title + ' By ' + vjName;
+  if (title && vjName && cleaned.toLowerCase().endsWith(suffix.toLowerCase())) {
+    cleaned = cleaned.slice(0, -suffix.length);
+  }
+  return text(cleaned);
+}
+
 function publicMovie(item: MovieItem, registerMedia: RegisterMedia): MovieItem {
   const poster = item.poster && /^https?:\/\//i.test(item.poster) ? registerMedia(item.poster) : item.poster;
-  return { ...item, poster };
+  const synopsis = item.synopsis ? stripProviderBrand(item.synopsis, item.title, item.vjName) : item.synopsis;
+  return { ...item, poster, synopsis };
 }
 
 function publicEpisode(item: EpisodeItem, registerMedia: RegisterMedia): EpisodeItem {
@@ -298,7 +308,8 @@ function publicSeries(item: SeriesItem, registerMedia: RegisterMedia): SeriesIte
     ...season,
     episodes: season.episodes.map((episode) => publicEpisode(episode, registerMedia)),
   }));
-  return { ...item, poster, seasons };
+  const synopsis = item.synopsis ? stripProviderBrand(item.synopsis, item.title, item.vjName) : item.synopsis;
+  return { ...item, poster, seasons, synopsis };
 }
 
 function publicVj(item: VjItem, registerMedia: RegisterMedia): VjItem {
@@ -433,7 +444,7 @@ async function loadSeriesDetail(
   const detail = await fetchMovviez(detailPath);
   if (!detail.ok) return { series, episodes: [] };
   const $ = load(detail.text);
-  const plotText = text($('meta[name="description"]').attr('content') || $('[class*="plot"],[class*="synopsis"],[id*="plot"]').first().text());
+  const plotText = stripProviderBrand(text($('meta[name="description"]').attr('content') || $('[class*="plot"],[class*="synopsis"],[id*="plot"]').first().text()), series.title, series.vjName);
   const seasonLinks = parseSeasonLinks(detail.text);
   const seasonResults = await Promise.all(seasonLinks.map(async (season) => {
     const epPage = await fetchMovviez(season.path);
