@@ -114,8 +114,12 @@ export const HomePage: React.FC = () => {
   const catalogueRef = useRef<HTMLElement | null>(null);
 
   const heroSlides = useMemo(() => {
-    const withArt = items.filter((item) => item.posterUrl && item.parts.length > 0);
-    return (withArt.length > 0 ? withArt : items).slice(0, 5);
+    const withArt = items.filter((item) =>
+      !item.pathname.startsWith('https://marketing2advertising.com/m2afirimu/') &&
+      item.posterUrl &&
+      item.parts.length > 0,
+    );
+    return withArt.slice(0, 5);
   }, [items]);
 
   const activeHeroIdx =
