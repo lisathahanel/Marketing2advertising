@@ -273,7 +273,7 @@ function decodeHtmlText(value: string): string {
 }
 
 function htmlAttribute(tag: string, name: string): string {
-  const pattern = "\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))";
+  const pattern = "\b" + name + "\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))";
   const match = tag.match(new RegExp(pattern, 'i'));
   return decodeHtmlText(match?.[1] || match?.[2] || match?.[3] || '');
 }
@@ -377,7 +377,7 @@ function extractPlayerSourcesFast(
   const candidates: Array<{ url: string; type?: string; label?: string; resolution?: string }> = [];
   const seen = new Set<string>();
   const add = (raw: string, type?: string, label?: string, resolution?: string) => {
-    const url = decodeHtmlText(raw.trim()).replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
+    const url = decodeHtmlText(raw.trim()).replace(/\\u0026/gi, '&').replace(/\\//g, '/');
     if (!/^https?:\/\//i.test(url)) return;
     try {
       const parsed = new URL(url);
@@ -400,7 +400,7 @@ function extractPlayerSourcesFast(
     );
   }
   // Also scan scripts and player markup for additional direct MP4/HLS/Dropbox URLs.
-  const searchableHtml = html.replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
+  const searchableHtml = html.replace(/\\u0026/gi, '&').replace(/\\//g, '/');
   for (const match of searchableHtml.matchAll(/(https?:\/\/[^"'\s<>\\]+(?:\.(?:mp4|m3u8)(?:\?[^"'\s<>\\]*)?|dropbox\.com\/(?:scl\/fi|s)\/[^"'\s<>\\]+))/gi)) {
     add(match[1]);
   }
@@ -437,7 +437,7 @@ export async function handleEdgeApi(
   // Signed URLs are deliberately returned as opaque M2A tokens and are never cached.
   if (pathname.startsWith('/api/movviez/player/')) {
     const id = pathname.slice('/api/movviez/player/'.length);
-    if (!/^\\d{1,12}$/.test(id)) {
+    if (!/^\d{1,12}$/.test(id)) {
       return jsonResponse({ error: 'Invalid Movviez player identifier.' }, 400);
     }
     const playerPage = await fetchUpstreamHtml(
@@ -452,10 +452,10 @@ export async function handleEdgeApi(
       );
     }
     const sources = extractPlayerSourcesFast(playerPage.text, registerVideo);
-    const titleTag = playerPage.text.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || '';
+    const titleTag = playerPage.text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
     const title = htmlText(titleTag)
-      .replace(/^play\\s*[-|:]\\s*/i, '')
-      .replace(/\\s*[-|:]\\s*movviez\\s*$/i, '');
+      .replace(/^play\s*[-|:]\s*/i, '')
+      .replace(/\s*[-|:]\s*movviez\s*$/i, '');
     return jsonResponse({ provider: 'movviez', id, title, sources }, sources.length ? 200 : 503, 0);
   }
 
