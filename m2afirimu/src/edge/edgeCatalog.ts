@@ -47,6 +47,7 @@ const PUBLIC_API_PREFIX = '/m2afirimu/api';
 
 export interface EdgeEnv {
   TOKEN_SECRET?: string;
+  MOVVIEZ_PROXY_TOKEN?: string;
   CATALOG?: MovviezKV;
 }
 
@@ -596,6 +597,7 @@ export async function handleEdgeApi(
           h.set('Referer', `${MOVVIEZ_ORIGIN}/player.php`);
           h.set('Origin', MOVVIEZ_ORIGIN);
           h.set('Accept', 'video/mp4,video/*;q=0.9,*/*;q=0.8');
+          if (env.MOVVIEZ_PROXY_TOKEN) h.set('X-M2A-Proxy-Token', env.MOVVIEZ_PROXY_TOKEN);
         }
         const clamped = clampRangeHeader(rawRange, maxChunk);
         if (clamped) h.set('Range', clamped);
