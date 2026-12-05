@@ -1059,124 +1059,128 @@ export async function handleEdgeApi(
     const decodedSeries = decodeShowSlug(parsedEp.seriesSlug);
     if (!decodedSeries) return jsonResponse({ error: 'Episode not found.' }, 404);
 
-    const refresh = url.searchParams.get('refresh') === '1';
-    const [detailRes, epWatchRes] = await Promise.all([
-      fetchUpstreamHtmlCached(decodedSeries.path, 300, decodedSeries.origin),
-      fetchUpstreamHtmlCached(
-        parsedEp.epPath,
-        refresh ? 0 : 180,
-        parsedEp.origin,
-        `${parsedEp.origin}${decodedSeries.path}`
-      ),
-    ]);
-
-    if (!detailRes.ok) return jsonResponse({ error: 'Episode not found.' }, 404);
-
-    const fallbackTitle =
-      decodedSeries.path.split('/').filter(Boolean).slice(-2, -1)[0]?.replace(/-/g, ' ') || 'Series';
-    const parsedSeries = parseShowDetailHtml(detailRes.text, decodedSeries.origin, {
-      seriesSlug: parsedEp.seriesSlug,
-      fallbackTitle,
-      fallbackVj: decodedSeries.vjName,
-      registerMedia,
-    });
-
-    const poster = parsedSeries.rawPoster
-      ? registerMedia(parsedSeries.rawPoster)
-      : `${PUBLIC_API_PREFIX}/poster/series/${parsedEp.seriesSlug}`;
-
-    let seasons: SeasonGroup[] = [];
-    if (parsedSeries.seasonLinks.length > 0) {
-      seasons = await Promise.all(
-        parsedSeries.seasonLinks.map(async (sl) => {
-          const epRes = await fetchUpstreamHtmlCached(sl.path, 300, decodedSeries.origin);
-          const episodes = epRes.ok
-            ? parseShowSeasonEpisodesHtml(epRes.text, decodedSeries.origin, {
-                seriesSlug: parsedEp.seriesSlug,
-                seasonNumber: sl.seasonNumber,
-                seriesTitle: parsedSeries.title,
-                vjName: parsedSeries.vjName,
-                vjSlug: parsedSeries.vjSlug,
-                fallbackThumbnail: poster,
-                registerMedia,
-              })
-            : [];
-          return {
-            seasonNumber: sl.seasonNumber,
-            label: sl.label,
-            episodes,
-          };
-        })
-      );
-    } else if (parsedSeries.inlineEpisodes.length > 0) {
-      seasons = [
-        {
-          seasonNumber: 1,
-          label: 'Season 1',
-          episodes: parsedSeries.inlineEpisodes,
-        },
-      ];
-    }
-
-    seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
-    const flatEpisodes = seasons.flatMap((s) => s.episodes);
-    const idx = flatEpisodes.findIndex((item) => item.slug === slug);
-    const episode =
-      flatEpisodes[idx] || {
-        id: parsedEp.epPath.split('/').pop() || '1',
-        slug,
-        title: `Episode ${parsedEp.episodeNumber}`,
-        seasonNumber: parsedEp.seasonNumber,
-        episodeNumber: parsedEp.episodeNumber,
-        thumbnail: poster,
+    return cachedJsonFetch(request, 90, async () => {
+      const refresh = url.searchParams.get('refresh') === '1';
+      const [detailRes, epWatchRes] = await Promise.all([
+        fetchUpstreamHtmlCached(decodedSeries.path, 300, decodedSeries.origin),
+        fetchUpstreamHtmlCached(
+          parsedEp.epPath,
+          refresh ? 0 : 180,
+          parsedEp.origin,
+          `${parsedEp.origin}${decodedSeries.path}`
+        ),
+      ]);
+  
+      if (!detailRes.ok) return jsonResponse({ error: 'Episode not found.' }, 404);
+  
+      const fallbackTitle =
+        decodedSeries.path.split('/').filter(Boolean).slice(-2, -1)[0]?.replace(/-/g, ' ') || 'Series';
+      const parsedSeries = parseShowDetailHtml(detailRes.text, decodedSeries.origin, {
         seriesSlug: parsedEp.seriesSlug,
-        seriesTitle: parsedSeries.title,
+        fallbackTitle,
+        fallbackVj: decodedSeries.vjName,
+        registerMedia,
+      });
+  
+      const poster = parsedSeries.rawPoster
+        ? registerMedia(parsedSeries.rawPoster)
+        : `${PUBLIC_API_PREFIX}/poster/series/${parsedEp.seriesSlug}`;
+  
+      let seasons: SeasonGroup[] = [];
+      if (parsedSeries.seasonLinks.length > 0) {
+        seasons = await Promise.all(
+          parsedSeries.seasonLinks.map(async (sl) => {
+            const epRes = await fetchUpstreamHtmlCached(sl.path, 300, decodedSeries.origin);
+            const episodes = epRes.ok
+              ? parseShowSeasonEpisodesHtml(epRes.text, decodedSeries.origin, {
+                  seriesSlug: parsedEp.seriesSlug,
+                  seasonNumber: sl.seasonNumber,
+                  seriesTitle: parsedSeries.title,
+                  vjName: parsedSeries.vjName,
+                  vjSlug: parsedSeries.vjSlug,
+                  fallbackThumbnail: poster,
+                  registerMedia,
+                })
+              : [];
+            return {
+              seasonNumber: sl.seasonNumber,
+              label: sl.label,
+              episodes,
+            };
+          })
+        );
+      } else if (parsedSeries.inlineEpisodes.length > 0) {
+        seasons = [
+          {
+            seasonNumber: 1,
+            label: 'Season 1',
+            episodes: parsedSeries.inlineEpisodes,
+          },
+        ];
+      }
+  
+      seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
+      const flatEpisodes = seasons.flatMap((s) => s.episodes);
+      const idx = flatEpisodes.findIndex((item) => item.slug === slug);
+      const episode =
+        flatEpisodes[idx] || {
+          id: parsedEp.epPath.split('/').pop() || '1',
+          slug,
+          title: `Episode ${parsedEp.episodeNumber}`,
+          seasonNumber: parsedEp.seasonNumber,
+          episodeNumber: parsedEp.episodeNumber,
+          thumbnail: poster,
+          seriesSlug: parsedEp.seriesSlug,
+          seriesTitle: parsedSeries.title,
+          vjName: parsedSeries.vjName,
+          vjSlug: parsedSeries.vjSlug,
+        };
+  
+      const prevEpisode = idx > 0 ? flatEpisodes[idx - 1] : null;
+      const nextEpisode =
+        idx >= 0 && idx < flatEpisodes.length - 1 ? flatEpisodes[idx + 1] : null;
+  
+      const sources = epWatchRes.ok
+        ? await extractPlayerSourcesCore(epWatchRes.text, registerVideo)
+        : [];
+  
+      const series: SeriesItem = {
+        slug: parsedEp.seriesSlug,
+        title: parsedSeries.title,
+        poster,
         vjName: parsedSeries.vjName,
         vjSlug: parsedSeries.vjSlug,
+        genre: parsedSeries.genre || undefined,
+        synopsis:
+          parsedSeries.synopsis ||
+          `${parsedSeries.title} translated in Luganda by ${parsedSeries.vjName}.`,
+        seasons,
+        firstEpisodeSlug: flatEpisodes[0]?.slug,
       };
-
-    const prevEpisode = idx > 0 ? flatEpisodes[idx - 1] : null;
-    const nextEpisode =
-      idx >= 0 && idx < flatEpisodes.length - 1 ? flatEpisodes[idx + 1] : null;
-
-    const sources = epWatchRes.ok
-      ? await extractPlayerSourcesCore(epWatchRes.text, registerVideo)
-      : [];
-
-    const series: SeriesItem = {
-      slug: parsedEp.seriesSlug,
-      title: parsedSeries.title,
-      poster,
-      vjName: parsedSeries.vjName,
-      vjSlug: parsedSeries.vjSlug,
-      genre: parsedSeries.genre || undefined,
-      synopsis:
-        parsedSeries.synopsis ||
-        `${parsedSeries.title} translated in Luganda by ${parsedSeries.vjName}.`,
-      seasons,
-      firstEpisodeSlug: flatEpisodes[0]?.slug,
-    };
-
-    if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
-      const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
-      if (rawFirst) {
-        _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
+  
+      if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
+        const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
+        if (rawFirst) {
+          _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
+        }
       }
+  
+      return jsonResponse(
+        {
+          episode,
+          series,
+          streams: [],
+          sources,
+          prevEpisode,
+          nextEpisode,
+        },
+        200,
+        sources.length > 0 ? 60 : 0
+      );
     }
-
-    return jsonResponse(
-      {
-        episode,
-        series,
-        streams: [],
-        sources,
-        prevEpisode,
-        nextEpisode,
-      },
-      200,
-      0
-    );
-  }
+  
+  
+    });
 
   // 12. Global Search
   if (pathname === '/api/search') {
