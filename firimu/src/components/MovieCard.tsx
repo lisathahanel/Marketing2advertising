@@ -81,13 +81,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
     </>
   );
 
-  const isM2AItem = item.pathname.startsWith('https://marketing2advertising.com/m2afirimu/');
-
-  return isM2AItem ? (
-    <a href={item.pathname} className="group flex flex-col focus-visible:outline-none">
-      {cardContent}
-    </a>
-  ) : (
+  return (
     <Link to={resumeUrl || item.pathname} className="group flex flex-col focus-visible:outline-none">
       {cardContent}
     </Link>
