@@ -17,7 +17,6 @@ import {
   decodeOpaqueUrl,
   decodeShowSlug,
   encodeOpaqueUrl,
-  extractPlayerSourcesCore,
   extractTitleAndVj,
   fetchNetoWatchCollection,
   fetchUpstreamHtml,
@@ -29,7 +28,6 @@ import {
   makeShowSlug,
   normalizeVjName,
   parseIzengadListingHtml,
-  parseIzengadMovieDetailHtml,
   parseIzengadMovieSlug,
   parseShowDetailHtml,
   parseShowEpisodeSlug,
@@ -1009,61 +1007,61 @@ export async function handleEdgeApi(
 
     return cachedJsonFetch(request, 90, async () => {
       const refresh = url.searchParams.get('refresh') === '1';
-      const [detailRes, watchRes, homeRes] = await Promise.all([
+      const [detailRes, watchRes] = await Promise.all([
         fetchUpstreamHtmlCached(parsedSlug.detailsPath, 300, IZENGAD_ORIGIN),
         fetchUpstreamHtmlCached(
           parsedSlug.watchPath,
           refresh ? 0 : 180,
           IZENGAD_ORIGIN,
-          `${IZENGAD_ORIGIN}${parsedSlug.detailsPath}`
+          IZENGAD_ORIGIN + parsedSlug.detailsPath
         ),
-        fetchUpstreamHtmlCached('/movies?page=1', 120, IZENGAD_ORIGIN),
       ]);
-  
+
       if (!detailRes.ok && !watchRes.ok) {
-        return jsonResponse({ error: 'Movie not found.' }, 404);
+        return jsonResponse({ error: 'Movie details and stream are temporarily unavailable.' }, 503);
       }
-  
+
       const meta = detailRes.ok
-        ? parseIzengadMovieDetailHtml(detailRes.text, IZENGAD_ORIGIN, parsedSlug.pathSlug)
-        : { title: parsedSlug.pathSlug.replace(/-/g, ' '), vjName: 'M2A Featured VJ', category: '', year: '', synopsis: '', rawPoster: '', watchUrl: '' };
-  
+        ? parseMovieDetailFast(detailRes.text, parsedSlug.pathSlug)
+        : {
+            title: parsedSlug.pathSlug.replace(/-/g, ' '),
+            vjName: 'M2A Featured VJ',
+            category: '',
+            year: '',
+            synopsis: '',
+            rawPoster: '',
+          };
+
       const vjName = meta.vjName || 'M2A Featured VJ';
-      const vjSlug = slugify(vjName) || 'featured-vj';
-      const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : `${PUBLIC_API_PREFIX}/poster/movie/${slug}`;
+      const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : PUBLIC_API_PREFIX + '/poster/movie/' + slug;
       const sources = watchRes.ok
-        ? await extractPlayerSourcesCore(watchRes.text, registerVideo)
+        ? extractPlayerSourcesFast(watchRes.text, registerVideo)
         : [];
-  
+
       const movie: MovieItem = {
         slug,
         title: meta.title || parsedSlug.pathSlug.replace(/-/g, ' '),
         poster,
         vjName,
-        vjSlug,
+        vjSlug: slugify(vjName) || 'featured-vj',
         year: meta.year || undefined,
         category: meta.category || undefined,
-        synopsis:
-          meta.synopsis ||
-          `${meta.title || 'This film'} presented in Luganda narration by ${vjName} on M2A FIRIMU.`,
+        synopsis: meta.synopsis || meta.title || parsedSlug.pathSlug.replace(/-/g, ' '),
         sources,
       };
-  
-      const homeParsed = homeRes.ok
-        ? parseIzengadListingHtml(homeRes.text, IZENGAD_ORIGIN, { registerMedia }).movies.map(toPublicMovie)
-        : [];
-      const others = homeParsed.filter((m) => m.slug !== slug);
-      const moreByVj = others.filter((m) => m.vjSlug === vjSlug).slice(0, 6);
-      const related = others.filter((m) => m.vjSlug !== vjSlug).slice(0, 6);
-  
-      if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
-        const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
+
+      if (sources[0]?.url.startsWith(PUBLIC_API_PREFIX + '/video/')) {
+        const rawFirst = decodeOpaqueUrl(sources[0].url.slice((PUBLIC_API_PREFIX + '/video/').length), secret);
         if (rawFirst) {
           _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
         }
       }
-  
-      return jsonResponse({ movie, moreByVj, related }, 200, sources.length > 0 ? 60 : 0);
+
+      return jsonResponse(
+        { movie, moreByVj: [], related: [] },
+        200,
+        sources.length > 0 ? 60 : 0
+      );
     });
   }
 
