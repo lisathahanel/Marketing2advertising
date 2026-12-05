@@ -794,7 +794,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     state.seriesSyncCursor = (cursor + processed) % Math.max(1, seriesRows.length);
     if (state.seriesSyncCursor === 0 && seriesRows.length) state.lastEpisodesFullSyncAt = now;
 
-    if (!state.playerValidationAt) {
+    if (!state.playerValidationAt || (Boolean(env.MOVVIEZ_PROXY_TOKEN) && [403, 429].includes(Number(state.playerValidationHttpStatus)))) {
       const nocturne = seriesMap.get('nocturne-4baa6f');
       const sampleEpisode = nocturne?.seasons?.flatMap((season) => season.episodes || []).find((episode) => episode.id === '127318');
       if (sampleEpisode) {
