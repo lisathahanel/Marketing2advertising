@@ -1,3 +1,4 @@
+import {loadM2AAdditions} from './m2aCatalogSync.ts';
 import {
   parseBloggerFeed,
   parseBloggerPagesFeed,
