@@ -3,10 +3,15 @@
   "name": "m2a-firimu-api",
   "main": "worker.ts",
   "compatibility_date": "2026-12-05",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": false,
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
+  },
+  "limits": {
+    "cpu_ms": 1000
   }
 }
