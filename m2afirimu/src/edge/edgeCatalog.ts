@@ -376,23 +376,32 @@ function extractPlayerSourcesFast(
   const candidates: Array<{ url: string; type?: string; label?: string; resolution?: string }> = [];
   const seen = new Set<string>();
   const add = (raw: string, type?: string, label?: string, resolution?: string) => {
-    const url = decodeHtmlText(raw.trim());
-    if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
+    const url = decodeHtmlText(raw.trim()).replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
+    if (!/^https?:\/\//i.test(url)) return;
     try {
-      if (!isAllowedVideoHost(new URL(url).hostname)) return;
+      const parsed = new URL(url);
+      if (!isAllowedVideoHost(parsed.hostname)) return;
+      parsed.hash = '';
+      const normalizedUrl = parsed.toString();
+      if (seen.has(normalizedUrl)) return;
+      seen.add(normalizedUrl);
+      candidates.push({url: normalizedUrl, type, label, resolution});
     } catch { return; }
-    seen.add(url);
-    candidates.push({url, type, label, resolution});
   };
-  for (const match of html.matchAll(/<source\b[^>]*>/gi)) {
+  // Read every declared source, including lazy player attributes.
+  for (const match of html.matchAll(/<(?:source|video)\b[^>]*>/gi)) {
     const tag = match[0];
-    add(htmlAttribute(tag, 'src'), htmlAttribute(tag, 'type'), htmlAttribute(tag, 'label'), htmlAttribute(tag, 'res') || htmlAttribute(tag, 'size'));
+    add(
+      htmlAttribute(tag, 'src') || htmlAttribute(tag, 'data-src') || htmlAttribute(tag, 'data-video-src') || htmlAttribute(tag, 'data-file'),
+      htmlAttribute(tag, 'type'),
+      htmlAttribute(tag, 'label') || htmlAttribute(tag, 'data-quality'),
+      htmlAttribute(tag, 'res') || htmlAttribute(tag, 'size')
+    );
   }
-  for (const match of html.matchAll(/<video\b[^>]*>/gi)) add(htmlAttribute(match[0], 'src'));
-  if (candidates.length === 0) {
-    for (const match of html.matchAll(/(https?:\/\/[^"'\s<>]+(?:\.(?:mp4|m3u8)(?:\?[^"'\s<>]*)?|dropbox\.com\/(?:scl\/fi|s)\/[^"'\s<>]+))/gi)) {
-      add(match[1]);
-    }
+  // Also scan scripts and player markup for additional direct MP4/HLS/Dropbox URLs.
+  const searchableHtml = html.replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
+  for (const match of searchableHtml.matchAll(/(https?:\/\/[^"'\s<>\\]+(?:\.(?:mp4|m3u8)(?:\?[^"'\s<>\\]*)?|dropbox\.com\/(?:scl\/fi|s)\/[^"'\s<>\\]+))/gi)) {
+    add(match[1]);
   }
   return candidates.map((candidate) => {
     const qualityMatch = candidate.url.match(/(1080|720|480|360)p/i)
