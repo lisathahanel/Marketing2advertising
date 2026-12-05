@@ -549,35 +549,59 @@ export async function fetchUpstreamHtml(
   referer?: string,
   origin = IZENGAD_ORIGIN
 ): Promise<{ ok: boolean; status: number; text: string; finalUrl: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const url = urlOrPath.startsWith('http')
-      ? urlOrPath
-      : `${origin}/${urlOrPath.replace(/^\/+/, '')}`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': NETO_APP_USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml,application/json,*/*',
-        Referer: referer || `${origin}/`,
-      },
-    });
-    if (!res.ok) return { ok: false, status: res.status, text: '', finalUrl: res.url };
-    const text = await res.text();
-    // Guard against fallback Play Store redirects or bare 403 block pages
-    if (
-      res.url.includes('play.google.com') ||
-      (text.length < 4000 && text.includes('Access Restricted'))
-    ) {
-      return { ok: false, status: 403, text: '', finalUrl: res.url };
+  const url = urlOrPath.startsWith('http')
+    ? urlOrPath
+    : `${origin}/${urlOrPath.replace(/^\/+/, '')}`;
+  let lastResult: { ok: boolean; status: number; text: string; finalUrl: string } = {
+    ok: false,
+    status: 500,
+    text: '',
+    finalUrl: url,
+  };
+
+  // Upstream movie hosts occasionally return transient 429/5xx responses.
+  // Retry once with a short delay instead of surfacing a temporary failure to playback.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': NETO_APP_USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml,application/json,*/*',
+          Referer: referer || `${origin}/`,
+        },
+      });
+      if (!res.ok) {
+        lastResult = { ok: false, status: res.status, text: '', finalUrl: res.url || url };
+        if (![429, 500, 502, 503, 504].includes(res.status) || attempt === 1) {
+          return lastResult;
+        }
+      } else {
+        const text = await res.text();
+        // Guard against fallback Play Store redirects or bare 403 block pages.
+        if (
+          res.url.includes('play.google.com') ||
+          (text.length < 4000 && text.includes('Access Restricted'))
+        ) {
+          return { ok: false, status: 403, text: '', finalUrl: res.url };
+        }
+        return { ok: true, status: res.status, text, finalUrl: res.url };
+      }
+    } catch {
+      lastResult = { ok: false, status: 500, text: '', finalUrl: url };
+      if (attempt === 1) return lastResult;
+    } finally {
+      clearTimeout(timer);
     }
-    return { ok: true, status: res.status, text, finalUrl: res.url };
-  } catch {
-    return { ok: false, status: 500, text: '', finalUrl: '' };
-  } finally {
-    clearTimeout(timer);
+
+    if (attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
   }
+
+  return lastResult;
 }
 
 export async function fetchNetoWatchCollection(
