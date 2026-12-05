@@ -267,12 +267,141 @@ function decodeHtmlText(value: string): string {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
-    .replace(/&#(\\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(parseInt(code, 16)));
 }
 
 function htmlAttribute(tag: string, name: string): string {
-  const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\export async function handleEdgeApi(
+  const match = tag.match(new RegExp('\\b' + name + '\\s*=\\s*("[^"]*"|\\'[^\\']*\\'|[^\\s>]+)', 'i'));
+  const raw = match?.[1] || '';
+  return decodeHtmlText(raw.replace(/^["']|["']$/g, ''));
+}
+
+function htmlText(fragment: string): string {
+  return sanitizeText(decodeHtmlText(
+    fragment
+      .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  ).replace(/\s+/g, ' '));
+}
+
+function parseMovieCardsFast(
+  html: string,
+  registerMedia: (rawUrl: string) => string,
+  genre?: string,
+  fallbackVj?: string
+): MovieItem[] {
+  const movies = new Map<string, MovieItem>();
+  const anchors = html.matchAll(/<a\b([^>]*\bhref\s*=\s*(?:"[^"]*"|'[^']*')[^>]*)>([\s\S]*?)<\/a>/gi);
+  for (const match of anchors) {
+    const attrs = match[1] || '';
+    const href = htmlAttribute(attrs, 'href');
+    const idMatch = href.match(/\/movies\/details\/([a-z0-9-]+)\/(\d+)/i);
+    if (!idMatch) continue;
+    const pathSlug = idMatch[1];
+    const slug = makeIzengadMovieSlug(pathSlug, idMatch[2]);
+    const inner = match[2] || '';
+    const imgTag = inner.match(/<img\b[^>]*>/i)?.[0] || '';
+    const rawTitle = htmlAttribute(attrs, 'title') || htmlAttribute(imgTag, 'alt') || htmlText(inner);
+    const parsed = extractTitleAndVj(rawTitle, pathSlug);
+    if (!parsed.title || parsed.title === 'Untitled') continue;
+
+    const rawPoster = toAbsUpstreamImage(
+      htmlAttribute(imgTag, 'data-src') || htmlAttribute(imgTag, 'src'),
+      IZENGAD_ORIGIN
+    );
+    const vjName = parsed.vjName !== 'M2A Featured VJ' ? parsed.vjName : fallbackVj || parsed.vjName;
+    const existing = movies.get(slug);
+    const poster = rawPoster ? registerMedia(rawPoster) : existing?.poster || '/m2afirimu/api/poster/movie/' + slug;
+    movies.set(slug, {
+      slug,
+      title: parsed.title,
+      poster,
+      vjName,
+      vjSlug: slugify(vjName) || 'featured-vj',
+      year: parsed.year,
+      category: genre,
+    });
+  }
+  return [...movies.values()];
+}
+
+function parseMovieDetailFast(
+  html: string,
+  fallbackSlug: string
+): { title: string; vjName: string; category: string; year: string; synopsis: string; rawPoster: string } {
+  const heading = html.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1]
+    || html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1]
+    || '';
+  const parsed = extractTitleAndVj(htmlText(heading), fallbackSlug);
+  const synopsis = htmlText(
+    html.match(/<div\b[^>]*class=["'][^"']*poster-dtl-item[^"']*["'][^>]*>[\s\S]*?<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1]
+    || html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1]
+    || ''
+  );
+  const posterTag = html.match(/<div\b[^>]*class=["'][^"']*dtl-poster-img[^"']*["'][^>]*>[\s\S]*?<img\b[^>]*>/i)?.[0] || '';
+  const poster = htmlAttribute(posterTag, 'src')
+    || html.match(/<meta\b[^>]*property=["']og:image["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1]
+    || '';
+  const genres: string[] = [];
+  for (const match of html.matchAll(/<a\b([^>]*href=["'][^"']*genre_id=[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const name = htmlText(match[2] || '') || htmlAttribute(match[1] || '', 'title');
+    if (name && !genres.includes(name)) genres.push(name);
+  }
+  const dateText = htmlText(html.match(/<[^>]*class=["'][^"']*video-post-date[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i)?.[1] || '');
+  const year = parsed.year || dateText.match(/\b((?:19|20)\d{2})\b/)?.[1] || '';
+  return {
+    title: parsed.title,
+    vjName: parsed.vjName,
+    category: genres.join(', '),
+    year,
+    synopsis,
+    rawPoster: toAbsUpstreamImage(poster, IZENGAD_ORIGIN),
+  };
+}
+
+function extractPlayerSourcesFast(
+  html: string,
+  registerVideo: (rawUrl: string) => string
+): Array<{ url: string; quality: string; size: number; type: string }> {
+  const candidates: Array<{ url: string; type?: string; label?: string; resolution?: string }> = [];
+  const seen = new Set<string>();
+  const add = (raw: string, type?: string, label?: string, resolution?: string) => {
+    const url = decodeHtmlText(raw.trim());
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
+    try {
+      if (!isAllowedVideoHost(new URL(url).hostname)) return;
+    } catch { return; }
+    seen.add(url);
+    candidates.push({url, type, label, resolution});
+  };
+  for (const match of html.matchAll(/<source\b[^>]*>/gi)) {
+    const tag = match[0];
+    add(htmlAttribute(tag, 'src'), htmlAttribute(tag, 'type'), htmlAttribute(tag, 'label'), htmlAttribute(tag, 'res') || htmlAttribute(tag, 'size'));
+  }
+  for (const match of html.matchAll(/<video\b[^>]*>/gi)) add(htmlAttribute(match[0], 'src'));
+  if (candidates.length === 0) {
+    for (const match of html.matchAll(/(https?:\/\/[^"'\s<>]+(?:\.(?:mp4|m3u8)(?:\?[^"'\s<>]*)?|dropbox\.com\/(?:scl\/fi|s)\/[^"'\s<>]+))/gi)) {
+      add(match[1]);
+    }
+  }
+  return candidates.map((candidate) => {
+    const qualityMatch = candidate.url.match(/(1080|720|480|360)p/i)
+      || candidate.resolution?.match(/^(1080|720|480|360)$/)
+      || candidate.label?.match(/(1080|720|480|360)p/i);
+    const size = qualityMatch ? Number(qualityMatch[1]) : 720;
+    const isHls = candidate.url.toLowerCase().includes('.m3u8') || (candidate.type || '').toLowerCase().includes('mpegurl');
+    return {
+      url: registerVideo(candidate.url),
+      quality: qualityMatch ? qualityMatch[1] + 'p' : 'HD MP4',
+      size,
+      type: candidate.type || (isHls ? 'application/x-mpegURL' : 'video/mp4'),
+    };
+  }).sort((a, b) => b.size - a.size);
+}
+
+export async function handleEdgeApi(
 ');
   const match = tag.match(new RegExp('\\\\b' + escaped + '\\\\s*=\\\\s*(?:"([^"]*)"|\\'([^\\']*)\\'|([^\\\\s>]+))', 'i'));
   return decodeHtmlText(match?.[1] || match?.[2] || match?.[3] || '');
