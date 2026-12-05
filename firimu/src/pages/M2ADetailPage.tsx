@@ -7,6 +7,25 @@ import type {MoviePart} from '../lib/bloggerParser.ts';
 
 const API = '/m2afirimu/api';
 
+async function fetchApiJson<T>(url: string): Promise<T> {
+  let lastError: unknown = new Error('The M2A playback service is temporarily unavailable.');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(url, {headers: {Accept: 'application/json'}});
+      if (response.ok) return await response.json() as T;
+      const transient = [429, 500, 502, 503, 504].includes(response.status);
+      const error = new Error(`Playback service returned ${response.status}.`);
+      if (!transient || attempt === 2) throw error;
+      lastError = error;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
+  }
+  throw lastError;
+}
+
 interface StreamSource { url: string; quality?: string; type?: string; size?: number }
 interface M2AMovie { slug: string; title: string; poster: string; vjName: string; year?: string; synopsis?: string; sources?: StreamSource[] }
 interface M2AEpisode { id: string; slug: string; title: string; seasonNumber: number; episodeNumber: number; thumbnail: string }
@@ -53,9 +72,7 @@ export const M2ADetailPage: React.FC = () => {
     setParts([]);
     setError('');
     try {
-      const response = await fetch(`${API}/episode/${encodeURIComponent(episode.slug)}`, {headers: {Accept: 'application/json'}});
-      if (!response.ok) throw new Error(`Episode stream could not be loaded (${response.status}).`);
-      const data = await response.json() as EpisodeResponse;
+      const data = await fetchApiJson<EpisodeResponse>(`${API}/episode/${encodeURIComponent(episode.slug)}`);
       setParts(toParts(data.sources, posterUrl, episode.title));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load this episode.');
@@ -71,12 +88,8 @@ export const M2ADetailPage: React.FC = () => {
     setActiveEpisode(null);
     setParts([]);
     const endpoint = isSeries ? 'series' : 'movie';
-    fetch(`${API}/${endpoint}/${encodeURIComponent(slug)}`, {headers: {Accept: 'application/json'}})
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`${isSeries ? 'Series' : 'Movie'} could not be loaded (${response.status}).`);
-        return response.json();
-      })
-      .then(async (data: MovieResponse | SeriesResponse) => {
+    fetchApiJson<MovieResponse | SeriesResponse>(`${API}/${endpoint}/${encodeURIComponent(slug)}`)
+      .then(async (data) => {
         if (!active) return;
         if (!isSeries) {
           const found = (data as MovieResponse).movie;
