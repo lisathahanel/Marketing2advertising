@@ -177,11 +177,16 @@ function parseMovieListing(
     const card = findCard(a);
     const img = card.find('img').first();
     const cardText = text(card.text());
-    const raw = [a.attr('title'), img.attr('alt'), card.find('h2,h3,h4').first().text(), cardText].filter(Boolean).join(' ');
-    const title = parseMovieTitle(raw);
+    const headingText = text(card.find('h2,h3,h4').first().text());
+    const candidates = [headingText, img.attr('alt') || '', a.attr('title') || '', cardText]
+      .map(text)
+      .filter((value) => value && !/^(?:watch|play|download|view details)$/i.test(value));
+    const rawTitle = candidates[0] || cardText;
+    const rawContext = rawTitle + ' ' + cardText;
+    const title = parseMovieTitle(rawTitle);
     if (!title || title.length < 2) return;
-    const vjName = parseVj(raw);
-    const year = raw.match(/\b((?:19|20)\d{2})\b/)?.[1] || undefined;
+    const vjName = parseVj(rawContext);
+    const year = rawContext.match(/\b((?:19|20)\d{2})\b/)?.[1] || undefined;
     const rawPoster = posterFromCard(card);
     const slug = slugify(title) + '-' + id;
     const poster = rawPoster || (movies.get(slug)?.poster || '');
