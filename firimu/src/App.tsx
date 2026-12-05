@@ -8,6 +8,7 @@ import {CatalogueProvider} from './context/CatalogueContext.tsx';
 import {BASE_PATH} from './lib/constants.ts';
 import {HomePage} from './pages/HomePage.tsx';
 import {MovieDetailPage} from './pages/MovieDetailPage.tsx';
+import {M2ADetailPage} from './pages/M2ADetailPage.tsx';
 
 const LabelArchivePage = lazy(() =>
   import('./pages/LabelArchivePage.tsx').then((m) => ({
@@ -67,6 +68,7 @@ export default function App() {
             <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/m2a/:kind/:slug" element={<M2ADetailPage />} />
                 <Route path="/:year/:month/:slug" element={<MovieDetailPage />} />
                 <Route
                   path="/:year/:month/:slug/part/:partNumber"
