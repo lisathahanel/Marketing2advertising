@@ -1,0 +1,92 @@
+export type MenuIconKey =
+  | 'tv'
+  | 'film'
+  | 'apps'
+  | 'bot'
+  | 'mail'
+  | 'gamepad'
+  | 'briefcase'
+  | 'video'
+  | 'info'
+  | 'phone';
+
+export interface ExternalMenuLink {
+  id: string;
+  label: string;
+  href: string;
+  icon: MenuIconKey;
+  category: 'explore' | 'company';
+}
+
+export const MENU_LINKS: ExternalMenuLink[] = [
+  {
+    id: 'tv',
+    label: 'TV',
+    href: 'https://marketing2advertising.com/tv/',
+    icon: 'tv',
+    category: 'explore',
+  },
+  {
+    id: 'firimu',
+    label: 'Firimu',
+    href: 'https://marketing2advertising.com/firimu/',
+    icon: 'film',
+    category: 'explore',
+  },
+  {
+    id: 'apps',
+    label: 'Apps',
+    href: 'https://marketing2advertising.com/apps/',
+    icon: 'apps',
+    category: 'explore',
+  },
+  {
+    id: 'm2a-bot',
+    label: 'M2A Bot',
+    href: 'https://marketing2advertising.com/m2abot-main/',
+    icon: 'bot',
+    category: 'explore',
+  },
+  {
+    id: 'email-extraction',
+    label: 'Email Extraction',
+    href: 'https://marketing2advertising.com/m2a-emailextractor/',
+    icon: 'mail',
+    category: 'explore',
+  },
+  {
+    id: 'games',
+    label: 'Games',
+    href: 'https://marketing2advertising.com/game/',
+    icon: 'gamepad',
+    category: 'explore',
+  },
+  {
+    id: 'jobs',
+    label: 'Jobs & Sponsorships',
+    href: 'https://marketing2advertising.com/jobs/',
+    icon: 'briefcase',
+    category: 'explore',
+  },
+  {
+    id: 'videos',
+    label: 'Videos',
+    href: 'https://marketing2advertising.com/vidoes/',
+    icon: 'video',
+    category: 'explore',
+  },
+  {
+    id: 'about-us',
+    label: 'About Us',
+    href: 'https://marketing2advertising.com/p/about-us.html',
+    icon: 'info',
+    category: 'company',
+  },
+  {
+    id: 'contact-us',
+    label: 'Contact Us',
+    href: 'https://marketing2advertising.com/p/contact-us.html',
+    icon: 'phone',
+    category: 'company',
+  },
+];
