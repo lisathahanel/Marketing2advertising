@@ -283,7 +283,7 @@ function buildVjs(state: CatalogState): VjItem[] {
 }
 
 function stripProviderBrand(value: string | undefined, title = '', vjName = ''): string {
-  let cleaned = text(value || '').replace(/\\s*[-|]\\s*Movviez\\s*$/i, '');
+  let cleaned = text(value || '').replace(/\s*[-|]\s*Movviez\s*$/i, '');
   const suffix = ' - ' + title + ' By ' + vjName;
   if (title && vjName && cleaned.toLowerCase().endsWith(suffix.toLowerCase())) {
     cleaned = cleaned.slice(0, -suffix.length);
