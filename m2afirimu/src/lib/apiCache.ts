@@ -3,7 +3,8 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE || '/m2afirimu').replace(/\/$/, '');
+const DEFAULT_API_BASE = import.meta.env.DEV ? '' : '/m2afirimu';
+const API_BASE = (import.meta.env.VITE_API_BASE || DEFAULT_API_BASE).replace(/\/$/, '');
 
 function resolveApiUrl(url: string): string {
   return url.startsWith('/api/') ? `${API_BASE}${url}` : url;
