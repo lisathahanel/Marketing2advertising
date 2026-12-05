@@ -531,6 +531,7 @@ export async function handleMovviezCatalogApi(
       lastLatestSyncAt: state.lastLatestSyncAt || null,
       lastFullCrawlAt: state.lastFullCrawlAt || null,
       lastEpisodesFullSyncAt: state.lastEpisodesFullSyncAt || null,
+      playerValidation: state.playerValidationAt ? { at: state.playerValidationAt, sourceCount: state.playerValidationSourceCount || 0, httpStatus: state.playerValidationHttpStatus || 0, contentType: state.playerValidationContentType || '' } : null,
       syncing: state.fullCrawlMoviePage < state.fullCrawlMovieMaxPage || state.fullCrawlSeriesPage < state.fullCrawlSeriesMaxPage || state.series.some(([, item]) => !Array.isArray(item.seasons)),
     }, 200, 0);
   }
@@ -791,6 +792,45 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     state.episodeIdBySlug = mapToPairs(episodeIds);
     state.seriesSyncCursor = (cursor + processed) % Math.max(1, seriesRows.length);
     if (state.seriesSyncCursor === 0 && seriesRows.length) state.lastEpisodesFullSyncAt = now;
+
+    if (!state.playerValidationAt) {
+      const nocturne = seriesMap.get('nocturne-4baa6f');
+      const sampleEpisode = nocturne?.seasons?.flatMap((season) => season.episodes || []).find((episode) => episode.id === '127318');
+      if (sampleEpisode) {
+        const sources = await resolvePlayer(sampleEpisode.id, (rawUrl) => rawUrl);
+        let streamStatus = 0;
+        let streamType = '';
+        const sampleSource = sources[0];
+        if (sampleSource) {
+          try {
+            const streamResponse = await fetch(sampleSource.url, {
+              method: 'GET',
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
+                Referer: MOVVIEZ_ORIGIN + '/',
+                Origin: MOVVIEZ_ORIGIN,
+                Range: 'bytes=0-1023',
+              },
+            });
+            streamStatus = streamResponse.status;
+            streamType = streamResponse.headers.get('content-type') || '';
+            await streamResponse.body?.cancel();
+          } catch {
+            streamStatus = 0;
+          }
+        }
+        state.playerValidationAt = now;
+        state.playerValidationSourceCount = sources.length;
+        state.playerValidationHttpStatus = streamStatus;
+        state.playerValidationContentType = streamType;
+        console.log('M2A_PLAYER_VALIDATION ' + JSON.stringify({
+          episodeId: sampleEpisode.id,
+          sourceCount: sources.length,
+          httpStatus: streamStatus,
+          contentType: streamType,
+        }));
+      }
+    }
 
     state.vjs = buildVjs(state).map((v): Pair<VjItem> => [v.slug, v]);
     state.lastLatestSyncAt = now;
