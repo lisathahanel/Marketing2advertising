@@ -7,8 +7,13 @@
     "nodejs_compat"
   ],
   "workers_dev": false,
+  "kv_namespaces": [
+    { "binding": "CATALOG", "id": "f986c2f58204427c83385aea68b7cb31" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1
+    "head_sampling_rate": 1,
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
   }
 }
