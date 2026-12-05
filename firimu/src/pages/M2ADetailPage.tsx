@@ -40,7 +40,22 @@ interface SeriesResponse { series: M2ASeries }
 interface EpisodeResponse { episode: M2AEpisode; sources?: StreamSource[] }
 
 function toParts(sources: StreamSource[] | undefined, poster: string, title: string): MoviePart[] {
-  return (sources || []).filter((source) => source.url).map((source, index) => {
+  const seen = new Set<string>();
+  const uniqueSources = (sources || []).filter((source) => {
+    if (!source.url) return false;
+    try {
+      const normalized = new URL(source.url, window.location.origin);
+      normalized.hash = '';
+      const key = normalized.toString();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  return uniqueSources.map((source, index) => {
     const kind = (source.type || source.url).toLowerCase();
     const sourceType: MoviePart['sourceType'] =
       kind.includes('iframe') || kind.includes('embed') ? 'iframe' :
