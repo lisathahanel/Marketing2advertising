@@ -502,7 +502,7 @@ export async function handleMovviezCatalogApi(
 
   if (pathname === '/api/catalog-status') {
     return response({
-      provider: 'movviez',
+      provider: 'M2A',
       movies: state.movies.length,
       series: state.series.length,
       episodes: state.episodes.length,
