@@ -53,7 +53,7 @@ export const M2ADetailPage: React.FC = () => {
     setParts([]);
     setError('');
     try {
-      const response = await fetch(`${API}/episode/${encodeURIComponent(episode.slug)}?refresh=1`, {headers: {Accept: 'application/json'}});
+      const response = await fetch(`${API}/episode/${encodeURIComponent(episode.slug)}`, {headers: {Accept: 'application/json'}});
       if (!response.ok) throw new Error(`Episode stream could not be loaded (${response.status}).`);
       const data = await response.json() as EpisodeResponse;
       setParts(toParts(data.sources, posterUrl, episode.title));
