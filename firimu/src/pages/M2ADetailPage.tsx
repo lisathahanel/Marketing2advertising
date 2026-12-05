@@ -10,17 +10,21 @@ const API = '/m2afirimu/api';
 async function fetchApiJson<T>(url: string): Promise<T> {
   let lastError: unknown = new Error('The M2A playback service is temporarily unavailable.');
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    let response: Response;
     try {
-      const response = await fetch(url, {headers: {Accept: 'application/json'}});
-      if (response.ok) return await response.json() as T;
-      const transient = [429, 500, 502, 503, 504].includes(response.status);
-      const error = new Error(`Playback service returned ${response.status}.`);
-      if (!transient || attempt === 2) throw error;
-      lastError = error;
+      response = await fetch(url, {headers: {Accept: 'application/json'}});
     } catch (error) {
       lastError = error;
       if (attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
+      continue;
     }
+
+    if (response.ok) return await response.json() as T;
+    const transient = [429, 500, 502, 503, 504].includes(response.status);
+    const error = new Error(`Playback service returned ${response.status}.`);
+    if (!transient || attempt === 2) throw error;
+    lastError = error;
     await new Promise((resolve) => setTimeout(resolve, 450 * (attempt + 1)));
   }
   throw lastError;
