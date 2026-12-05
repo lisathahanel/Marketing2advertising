@@ -334,16 +334,19 @@ function parseMovieDetailFast(
   const heading = html.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1]
     || html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1]
     || '';
-  const parsed = extractTitleAndVj(htmlText(heading), fallbackSlug);
+  const headingText = htmlText(heading);
+  // Some upstream block pages return HTTP 200 and use "Access Restricted"
+  // as their page title. Do not let that overwrite the real catalogue title.
+  const blockedText = /(?:#\s*)?access\s+restricted|access\s+denied|request\s+blocked|temporarily\s+blocked/i;
+  const upstreamBlocked = blockedText.test(htmlText(html.slice(0, 30000))) || blockedText.test(headingText);
+  const fallbackTitle = fallbackSlug.replace(/-/g, ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  const parsed = extractTitleAndVj(upstreamBlocked ? fallbackTitle : headingText, fallbackSlug);
   const rawSynopsis = htmlText(
     html.match(/<div\b[^>]*class=["'][^"']*poster-dtl-item[^"']*["'][^>]*>[\s\S]*?<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1]
     || html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i)?.[1]
     || ''
   );
-  // Upstream anti-bot pages can return HTTP 200. Never expose their block page
-  // as a movie synopsis in either Firimu frontend.
-  const blockedText = /(?:#\s*)?access\s+restricted|access\s+denied|request\s+blocked|temporarily\s+blocked/i;
-  const upstreamBlocked = blockedText.test(htmlText(html.slice(0, 30000)));
+  // Never expose an upstream access-denied page as the movie synopsis.
   const synopsis = upstreamBlocked || blockedText.test(rawSynopsis) ? '' : rawSynopsis;
   const posterTag = html.match(/<div\b[^>]*class=["'][^"']*dtl-poster-img[^"']*["'][^>]*>[\s\S]*?<img\b[^>]*>/i)?.[0] || '';
   const poster = htmlAttribute(posterTag, 'src')
