@@ -1177,10 +1177,8 @@ export async function handleEdgeApi(
         200,
         sources.length > 0 ? 60 : 0
       );
-    }
-  
-  
     });
+  }
 
   // 12. Global Search
   if (pathname === '/api/search') {
