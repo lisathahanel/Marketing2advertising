@@ -23,6 +23,7 @@ interface FirimuPlayerProps {
   autoResume?: boolean;
   onUnlock?: (part: MoviePart, resumeFromSeconds?: number) => void;
   onProgress?: (part: MoviePart, currentTime: number, duration: number) => void;
+  onSourceError?: (part: MoviePart) => boolean;
 }
 
 export const FirimuPlayer: React.FC<FirimuPlayerProps> = ({
@@ -36,6 +37,7 @@ export const FirimuPlayer: React.FC<FirimuPlayerProps> = ({
   autoResume = false,
   onUnlock,
   onProgress,
+  onSourceError,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [videoError, setVideoError] = useState(false);
@@ -327,7 +329,13 @@ export const FirimuPlayer: React.FC<FirimuPlayerProps> = ({
             playsInline
             controlsList="nodownload"
             onContextMenu={blockInteraction}
-            onError={() => setVideoError(true)}
+            onError={() => {
+              if (part && onSourceError?.(part)) {
+                setVideoError(false);
+                return;
+              }
+              setVideoError(true);
+            }}
             className="h-full w-full bg-black object-contain"
           />
         )
