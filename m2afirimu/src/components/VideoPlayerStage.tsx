@@ -73,6 +73,7 @@ export function VideoPlayerStage({
   const hlsReadyRef = useRef(false);
   const attachedUrlRef = useRef('');
   const warmedUrlsRef = useRef<Set<string>>(new Set());
+  const failedSourceUrlsRef = useRef<Set<string>>(new Set());
   const autoRetriedRef = useRef(false);
   const manualRefreshingRef = useRef(false);
 
@@ -99,10 +100,39 @@ export function VideoPlayerStage({
     hlsReadyRef.current = false;
     attachedUrlRef.current = '';
     autoRetriedRef.current = false;
+    failedSourceUrlsRef.current.clear();
   }, [title]);
 
   const activeSource = sources[selectedIndex] || sources[0] || null;
   const activeUrl = activeSource?.url || '';
+
+  // Automatically move to the next distinct source when the current stream fails.
+  const advanceToNextSource = useCallback((): boolean => {
+    if (activeUrl) failedSourceUrlsRef.current.add(activeUrl);
+    const nextIndex = sources.findIndex(
+      (source, index) => index !== selectedIndex && !failedSourceUrlsRef.current.has(source.url)
+    );
+    if (nextIndex < 0) {
+      setIsBuffering(false);
+      setPlaybackError('This source did not open. All available video sources have been tried. You can retry to scan for refreshed sources.');
+      return false;
+    }
+
+    const video = videoRef.current;
+    pendingSeekRef.current = {
+      time: video?.currentTime || 0,
+      autoplay: hasStarted,
+    };
+    wantAutoPlayRef.current = hasStarted;
+    attachedUrlRef.current = '';
+    setPlaybackError('');
+    setIsBuffering(hasStarted);
+    setIsPreloading(false);
+    setBufferedAheadSec(0);
+    setSelectedIndex(nextIndex);
+    return true;
+  }, [activeUrl, sources, selectedIndex, hasStarted]);
+
   const isHls = Boolean(
     activeSource &&
       (activeSource.type.toLowerCase().includes('mpegurl') ||
@@ -225,10 +255,7 @@ export function VideoPlayerStage({
             });
             hls.on(Hls.Events.ERROR, (_evt, data) => {
               if (data.fatal && hasStarted) {
-                setIsBuffering(false);
-                setPlaybackError(
-                  'This stream could not be loaded. Try another quality or retry.'
-                );
+                advanceToNextSource();
               }
             });
             return;
@@ -284,7 +311,7 @@ export function VideoPlayerStage({
       cancelled = true;
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
     };
-  }, [activeUrl, isHls, hasStarted, isPreloading, reloadNonce, updateBufferedMetrics]);
+  }, [activeUrl, isHls, hasStarted, isPreloading, reloadNonce, updateBufferedMetrics, advanceToNextSource]);
 
   const handlePreloadBuffer = () => {
     if (!activeUrl || isPreloading) return;
@@ -316,6 +343,7 @@ export function VideoPlayerStage({
     if (idx === selectedIndex) return;
     const video = videoRef.current;
     autoRetriedRef.current = false;
+    failedSourceUrlsRef.current.delete(sources[idx]?.url || '');
     setBufferedAheadSec(0);
     setIsPreloading(false);
     if (video && hasStarted) {
@@ -372,6 +400,8 @@ export function VideoPlayerStage({
   };
 
   const handleRetry = async () => {
+    failedSourceUrlsRef.current.clear();
+    setSelectedIndex(0);
     autoRetriedRef.current = true;
     manualRefreshingRef.current = true;
     setPlaybackError('');
@@ -443,15 +473,7 @@ export function VideoPlayerStage({
               if (!hasStarted || !video?.currentSrc || video?.error?.code === 1) {
                 return;
               }
-              if (!autoRetriedRef.current) {
-                autoRetriedRef.current = true;
-                handleRetry().catch(() => undefined);
-                return;
-              }
-              setIsBuffering(false);
-              setPlaybackError(
-                'Playback failed for this quality. Try switching quality or retrying.'
-              );
+              advanceToNextSource();
             }}
             className={`h-full w-full bg-black object-contain ${
               hasStarted ? 'opacity-100' : 'pointer-events-none opacity-0'
