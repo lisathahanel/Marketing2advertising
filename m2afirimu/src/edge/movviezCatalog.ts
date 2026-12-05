@@ -428,14 +428,13 @@ async function loadSeriesDetail(
   const $ = load(detail.text);
   const plotText = text($('meta[name="description"]').attr('content') || $('[class*="plot"],[class*="synopsis"],[id*="plot"]').first().text());
   const seasonLinks = parseSeasonLinks(detail.text);
-  const seasons: SeasonGroup[] = [];
-  const allEpisodes: EpisodeItem[] = [];
-  for (const season of seasonLinks) {
+  const seasonResults = await Promise.all(seasonLinks.map(async (season) => {
     const epPage = await fetchMovviez(season.path);
     const episodes = epPage.ok ? parseEpisodesPage(epPage.text, series, season.seasonNumber) : [];
-    seasons.push({ seasonNumber: season.seasonNumber, label: season.label, episodes });
-    allEpisodes.push(...episodes);
-  }
+    return { seasonNumber: season.seasonNumber, label: season.label, episodes };
+  }));
+  const seasons: SeasonGroup[] = seasonResults;
+  const allEpisodes: EpisodeItem[] = seasonResults.flatMap((season) => season.episodes);
   if (!seasonLinks.length) {
     const inline = parseEpisodesPage(detail.text, series, 1);
     if (inline.length) {
@@ -490,15 +489,32 @@ export async function handleMovviezCatalogApi(
   registerMedia: RegisterMedia,
   registerVideo: RegisterVideo,
 ): Promise<Response | null> {
-  const isCatalogRoute = pathname === '/api/home' || pathname === '/api/movies' || pathname === '/api/series' || pathname === '/api/vjs' || pathname === '/api/search' || pathname.startsWith('/api/movie/') || pathname.startsWith('/api/series/') || pathname.startsWith('/api/episode/') || pathname.startsWith('/api/vj/');
+  const isCatalogRoute = pathname === '/api/home' || pathname === '/api/movies' || pathname === '/api/series' || pathname === '/api/vjs' || pathname === '/api/search' || pathname === '/api/catalog-status' || pathname.startsWith('/api/movie/') || pathname.startsWith('/api/series/') || pathname.startsWith('/api/episode/') || pathname.startsWith('/api/vj/');
   if (!isCatalogRoute) return null;
   const state = await readState(env);
   if (!state) return null;
   const moviesMap = pairsToMap(state.movies);
   const seriesMap = pairsToMap(state.series);
   const vjs = buildVjs(state);
-  state.vjs = vjs.map((v) => [v.slug, v]);
+  state.vjs = vjs.map((v): Pair<VjItem> => [v.slug, v]);
   const q = (url.searchParams.get('q') || '').trim().slice(0, 100).toLowerCase();
+
+  if (pathname === '/api/catalog-status') {
+    return response({
+      provider: 'movviez',
+      movies: state.movies.length,
+      series: state.series.length,
+      episodes: state.episodes.length,
+      vjs: vjs.length,
+      moviePages: { completed: state.fullCrawlMoviePage, total: state.fullCrawlMovieMaxPage },
+      seriesPages: { completed: state.fullCrawlSeriesPage, total: state.fullCrawlSeriesMaxPage },
+      seriesEpisodeCursor: state.seriesSyncCursor || 0,
+      lastLatestSyncAt: state.lastLatestSyncAt || null,
+      lastFullCrawlAt: state.lastFullCrawlAt || null,
+      lastEpisodesFullSyncAt: state.lastEpisodesFullSyncAt || null,
+      syncing: state.fullCrawlMoviePage < state.fullCrawlMovieMaxPage || (state.episodes.length < state.series.length),
+    }, 200, 0);
+  }
 
   if (pathname === '/api/home') {
     const movies = ordered([...moviesMap.values()], state.movieOrderScore, 'new', (m) => m.title);
@@ -749,7 +765,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     state.seriesSyncCursor = (cursor + processed) % Math.max(1, seriesRows.length);
     if (state.seriesSyncCursor === 0 && seriesRows.length) state.lastEpisodesFullSyncAt = now;
 
-    state.vjs = buildVjs(state).map((v) => [v.slug, v]);
+    state.vjs = buildVjs(state).map((v): Pair<VjItem> => [v.slug, v]);
     state.lastLatestSyncAt = now;
     if (state.fullCrawlMoviePage >= state.fullCrawlMovieMaxPage &&
         state.fullCrawlSeriesPage >= state.fullCrawlSeriesMaxPage) {
