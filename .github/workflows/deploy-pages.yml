@@ -127,6 +127,7 @@ jobs:
             git checkout -- public/sitemap.xml
           fi
           bun install --frozen-lockfile
+          bun run lint
           bun run build
           cd ..
           test -s firimu/dist/index.html
