@@ -26,7 +26,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
         : `${item.parts.length} Parts`
       : item.contentType === 'series'
         ? 'Series'
-        : item.year;
+        : item.year || 'Movie';
 
   const hasProgress =
     typeof progressPct === 'number' && Number.isFinite(progressPct) && progressPct > 0;
