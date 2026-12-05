@@ -158,7 +158,8 @@ function getMaxPage(html: string): number {
 function parseMovieListing(
   html: string,
   state: CatalogState,
-  registerMedia?: RegisterMedia,
+  pageNumber = 1,
+  crawlOrderBase = 0,
 ): number {
   const $ = load(html);
   const movies = pairsToMap(state.movies);
@@ -191,7 +192,7 @@ function parseMovieListing(
     movies.set(slug, item);
     ids.set(slug, id);
     if (rawPoster) rawPosters.set('movie:' + slug, rawPoster);
-    scores.set(slug, Date.now() * 1000 - _i);
+    scores.set(slug, pageNumber === 1 ? Date.now() * 1000 - _i : crawlOrderBase - pageNumber * 1000 - _i);
     added += 1;
   });
   state.movies = mapToPairs(movies);
@@ -209,7 +210,7 @@ function existingSeriesSlug(state: CatalogState, title: string, category: string
   return slugify(title) + '-' + stableHash(title.toLowerCase() + '|' + category.toLowerCase());
 }
 
-function parseSeriesListing(html: string, state: CatalogState): number {
+function parseSeriesListing(html: string, state: CatalogState, pageNumber = 1, crawlOrderBase = 0): number {
   const $ = load(html);
   const series = pairsToMap(state.series);
   const params = pairsToMap(state.seriesParamsBySlug);
@@ -238,7 +239,7 @@ function parseSeriesListing(html: string, state: CatalogState): number {
     series.set(slug, item);
     params.set(slug, { title, category });
     if (poster) rawPosters.set('series:' + slug, poster);
-    scores.set(slug, Date.now() * 1000 - _i);
+    scores.set(slug, pageNumber === 1 ? Date.now() * 1000 - _i : crawlOrderBase - pageNumber * 1000 - _i);
     added += 1;
   });
   state.series = mapToPairs(series);
@@ -693,10 +694,17 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
   state.syncLockUntil = now + 4 * 60 * 1000;
 
   try {
+    const existingMovieScores = pairsToMap(state.movieOrderScore);
+    const existingSeriesScores = pairsToMap(state.seriesOrderScore);
+    const movieOrderBase = Number(state.fullCrawlOrderBase) || Math.max(0, ...existingMovieScores.values()) || now * 1000;
+    const seriesOrderBase = Number(state.fullSeriesOrderBase) || Math.max(0, ...existingSeriesScores.values()) || now * 1000;
+    state.fullCrawlOrderBase = movieOrderBase;
+    state.fullSeriesOrderBase = seriesOrderBase;
+
     const latestMovies = await fetchMovviez('/movies.php?page=1');
     if (latestMovies.ok) {
       state.fullCrawlMovieMaxPage = Math.max(state.fullCrawlMovieMaxPage || 1, getMaxPage(latestMovies.text));
-      parseMovieListing(latestMovies.text, state);
+      parseMovieListing(latestMovies.text, state, 1, movieOrderBase);
     }
 
     const startMovie = Math.max(2, (state.fullCrawlMoviePage || 1) + 1);
@@ -705,7 +713,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     for (let page = startMovie; page <= endMovie; page += 1) {
       const result = await fetchMovviez('/movies.php?page=' + page);
       if (!result.ok) break;
-      parseMovieListing(result.text, state);
+      parseMovieListing(result.text, state, page, movieOrderBase);
       lastMoviePage = page;
     }
     if (lastMoviePage > (state.fullCrawlMoviePage || 0)) state.fullCrawlMoviePage = lastMoviePage;
@@ -713,7 +721,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     const latestSeries = await fetchMovviez('/series.php?sort=new&page=1');
     if (latestSeries.ok) {
       state.fullCrawlSeriesMaxPage = Math.max(state.fullCrawlSeriesMaxPage || 1, getMaxPage(latestSeries.text));
-      parseSeriesListing(latestSeries.text, state);
+      parseSeriesListing(latestSeries.text, state, 1, seriesOrderBase);
     }
     const startSeries = Math.max(2, (state.fullCrawlSeriesPage || 1) + 1);
     const endSeries = Math.min(state.fullCrawlSeriesMaxPage || 1, startSeries + 1);
@@ -721,7 +729,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
     for (let page = startSeries; page <= endSeries; page += 1) {
       const result = await fetchMovviez('/series.php?sort=new&page=' + page);
       if (!result.ok) break;
-      parseSeriesListing(result.text, state);
+      parseSeriesListing(result.text, state, page, seriesOrderBase);
       lastSeriesPage = page;
     }
     if (lastSeriesPage > (state.fullCrawlSeriesPage || 0)) state.fullCrawlSeriesPage = lastSeriesPage;
