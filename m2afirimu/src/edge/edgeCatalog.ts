@@ -735,62 +735,64 @@ export async function handleEdgeApi(
     const parsedSlug = parseIzengadMovieSlug(slug);
     if (!parsedSlug) return jsonResponse({ error: 'Movie not found.' }, 404);
 
-    const refresh = url.searchParams.get('refresh') === '1';
-    const [detailRes, watchRes, homeRes] = await Promise.all([
-      fetchUpstreamHtmlCached(parsedSlug.detailsPath, 300, IZENGAD_ORIGIN),
-      fetchUpstreamHtmlCached(
-        parsedSlug.watchPath,
-        refresh ? 0 : 180,
-        IZENGAD_ORIGIN,
-        `${IZENGAD_ORIGIN}${parsedSlug.detailsPath}`
-      ),
-      fetchUpstreamHtmlCached('/movies?page=1', 120, IZENGAD_ORIGIN),
-    ]);
-
-    if (!detailRes.ok && !watchRes.ok) {
-      return jsonResponse({ error: 'Movie not found.' }, 404);
-    }
-
-    const meta = detailRes.ok
-      ? parseIzengadMovieDetailHtml(detailRes.text, IZENGAD_ORIGIN, parsedSlug.pathSlug)
-      : { title: parsedSlug.pathSlug.replace(/-/g, ' '), vjName: 'M2A Featured VJ', category: '', year: '', synopsis: '', rawPoster: '', watchUrl: '' };
-
-    const vjName = meta.vjName || 'M2A Featured VJ';
-    const vjSlug = slugify(vjName) || 'featured-vj';
-    const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : `${PUBLIC_API_PREFIX}/poster/movie/${slug}`;
-    const sources = watchRes.ok
-      ? await extractPlayerSourcesCore(watchRes.text, registerVideo)
-      : [];
-
-    const movie: MovieItem = {
-      slug,
-      title: meta.title || parsedSlug.pathSlug.replace(/-/g, ' '),
-      poster,
-      vjName,
-      vjSlug,
-      year: meta.year || undefined,
-      category: meta.category || undefined,
-      synopsis:
-        meta.synopsis ||
-        `${meta.title || 'This film'} presented in Luganda narration by ${vjName} on M2A FIRIMU.`,
-      sources,
-    };
-
-    const homeParsed = homeRes.ok
-      ? parseIzengadListingHtml(homeRes.text, IZENGAD_ORIGIN, { registerMedia }).movies.map(toPublicMovie)
-      : [];
-    const others = homeParsed.filter((m) => m.slug !== slug);
-    const moreByVj = others.filter((m) => m.vjSlug === vjSlug).slice(0, 6);
-    const related = others.filter((m) => m.vjSlug !== vjSlug).slice(0, 6);
-
-    if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
-      const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
-      if (rawFirst) {
-        _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
+    return cachedJsonFetch(request, 90, async () => {
+      const refresh = url.searchParams.get('refresh') === '1';
+      const [detailRes, watchRes, homeRes] = await Promise.all([
+        fetchUpstreamHtmlCached(parsedSlug.detailsPath, 300, IZENGAD_ORIGIN),
+        fetchUpstreamHtmlCached(
+          parsedSlug.watchPath,
+          refresh ? 0 : 180,
+          IZENGAD_ORIGIN,
+          `${IZENGAD_ORIGIN}${parsedSlug.detailsPath}`
+        ),
+        fetchUpstreamHtmlCached('/movies?page=1', 120, IZENGAD_ORIGIN),
+      ]);
+  
+      if (!detailRes.ok && !watchRes.ok) {
+        return jsonResponse({ error: 'Movie not found.' }, 404);
       }
-    }
-
-    return jsonResponse({ movie, moreByVj, related }, 200, 0);
+  
+      const meta = detailRes.ok
+        ? parseIzengadMovieDetailHtml(detailRes.text, IZENGAD_ORIGIN, parsedSlug.pathSlug)
+        : { title: parsedSlug.pathSlug.replace(/-/g, ' '), vjName: 'M2A Featured VJ', category: '', year: '', synopsis: '', rawPoster: '', watchUrl: '' };
+  
+      const vjName = meta.vjName || 'M2A Featured VJ';
+      const vjSlug = slugify(vjName) || 'featured-vj';
+      const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : `${PUBLIC_API_PREFIX}/poster/movie/${slug}`;
+      const sources = watchRes.ok
+        ? await extractPlayerSourcesCore(watchRes.text, registerVideo)
+        : [];
+  
+      const movie: MovieItem = {
+        slug,
+        title: meta.title || parsedSlug.pathSlug.replace(/-/g, ' '),
+        poster,
+        vjName,
+        vjSlug,
+        year: meta.year || undefined,
+        category: meta.category || undefined,
+        synopsis:
+          meta.synopsis ||
+          `${meta.title || 'This film'} presented in Luganda narration by ${vjName} on M2A FIRIMU.`,
+        sources,
+      };
+  
+      const homeParsed = homeRes.ok
+        ? parseIzengadListingHtml(homeRes.text, IZENGAD_ORIGIN, { registerMedia }).movies.map(toPublicMovie)
+        : [];
+      const others = homeParsed.filter((m) => m.slug !== slug);
+      const moreByVj = others.filter((m) => m.vjSlug === vjSlug).slice(0, 6);
+      const related = others.filter((m) => m.vjSlug !== vjSlug).slice(0, 6);
+  
+      if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
+        const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
+        if (rawFirst) {
+          _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
+        }
+      }
+  
+      return jsonResponse({ movie, moreByVj, related }, 200, sources.length > 0 ? 60 : 0);
+    });
   }
 
   // 7. VJs Directory
