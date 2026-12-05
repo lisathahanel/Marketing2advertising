@@ -47,7 +47,6 @@ export const M2ADetailPage: React.FC = () => {
 
   const episodes = useMemo(() => series?.seasons?.flatMap((season) => season.episodes) ?? [], [series]);
   const activePart = parts[0] ?? null;
-  const pathname = `/m2a/${kind}/${slug}${activeEpisode ? `/episode/${activeEpisode.slug}` : ''}`;
   const poster = series?.poster || movie?.poster || activeEpisode?.thumbnail || '';
 
   const loadEpisode = useCallback(async (episode: M2AEpisode, posterUrl: string) => {
