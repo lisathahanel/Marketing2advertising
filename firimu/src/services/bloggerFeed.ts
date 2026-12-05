@@ -466,6 +466,21 @@ export async function loadSingleMovieFast(
   return task;
 }
 
+async function mergeLiveM2ACatalogue(snapshot: CatalogueSnapshot): Promise<CatalogueSnapshot> {
+  const additions = await loadM2AAdditions(snapshot.items);
+  if (additions.length === 0) return snapshot;
+  const items = [...snapshot.items, ...additions].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+  );
+  return {
+    ...snapshot,
+    items,
+    genres: Array.from(new Set([...snapshot.genres, ...additions.flatMap((item) => item.genres)])),
+    vjs: Array.from(new Set([...snapshot.vjs, ...additions.map((item) => item.vjName)])),
+    fetchedAt: Date.now(),
+  };
+}
+
 export async function loadCatalogue(forceRefresh = false): Promise<CatalogueSnapshot> {
   if (
     !forceRefresh &&
@@ -495,16 +510,18 @@ export async function loadCatalogue(forceRefresh = false): Promise<CatalogueSnap
   activeLoadPromise = (async () => {
     try {
       const apiSnapshot = await fetchCatalogueViaApi();
-      memorySnapshot = apiSnapshot;
-      saveStoredSnapshot(apiSnapshot);
-      return apiSnapshot;
+      const combinedSnapshot = await mergeLiveM2ACatalogue(apiSnapshot);
+      memorySnapshot = combinedSnapshot;
+      saveStoredSnapshot(combinedSnapshot);
+      return combinedSnapshot;
     } catch {
       // Automatic client-side Blogger JSONP fallback (works on pure static Apache/Nginx & edge networks)
       try {
         const jsonpSnapshot = await fetchCatalogueViaJsonp();
-        memorySnapshot = jsonpSnapshot;
-        saveStoredSnapshot(jsonpSnapshot);
-        return jsonpSnapshot;
+        const combinedSnapshot = await mergeLiveM2ACatalogue(jsonpSnapshot);
+        memorySnapshot = combinedSnapshot;
+        saveStoredSnapshot(combinedSnapshot);
+        return combinedSnapshot;
       } catch (err) {
         const cached = loadStoredSnapshot();
         if (cached) {
