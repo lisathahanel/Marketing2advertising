@@ -17,6 +17,7 @@ export interface MovviezKV {
 export interface MovviezEnv {
   CATALOG?: MovviezKV;
   TOKEN_SECRET?: string;
+  MOVVIEZ_PROXY_TOKEN?: string;
 }
 
 type Pair<T> = [string, T];
@@ -813,6 +814,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
                 Referer: MOVVIEZ_ORIGIN + '/player.php?id=' + sampleEpisode.id,
                 Origin: MOVVIEZ_ORIGIN,
                 Accept: 'video/mp4,video/*;q=0.9,*/*;q=0.8',
+                ...(env.MOVVIEZ_PROXY_TOKEN ? { 'X-M2A-Proxy-Token': env.MOVVIEZ_PROXY_TOKEN } : {}),
                 Range: 'bytes=0-1023',
               },
             });
