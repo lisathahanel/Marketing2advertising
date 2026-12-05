@@ -1,3 +1,4 @@
+import { handleMovviezCatalogApi, type MovviezKV } from './movviezCatalog.ts';
 import type {
   HomeCatalogData,
   MovieItem,
@@ -46,6 +47,7 @@ const PUBLIC_API_PREFIX = '/m2afirimu/api';
 
 export interface EdgeEnv {
   TOKEN_SECRET?: string;
+  CATALOG?: MovviezKV;
 }
 
 export interface EdgeExecutionContext {
@@ -459,10 +461,13 @@ export async function handleEdgeApi(
     return jsonResponse({ provider: 'movviez', id, title, sources }, sources.length ? 200 : 503, 0);
   }
 
+  const movviezCatalogResponse = await handleMovviezCatalogApi(pathname, url, env, registerMedia, registerVideo);
+  if (movviezCatalogResponse) return movviezCatalogResponse;
+
   // 1. Opaque Image Proxy
   if (pathname.startsWith('/api/media/')) {
     const token = pathname.slice('/api/media/'.length);
-    const raw = decodeOpaqueUrl(token, secret);
+    const raw = decodeOpaqueUrl(token, secret) || (await env.CATALOG?.get<string>('media-token:' + token)) || null;
     if (!raw) return new Response('Not found', { status: 404 });
 
     try {
@@ -473,9 +478,14 @@ export async function handleEdgeApi(
       if (!isAllowedImageHost(parsed.hostname)) {
         return new Response('Host not allowed', { status: 403 });
       }
+      const isMovviezImage = parsed.hostname.toLowerCase() === 'movviez.com' || parsed.hostname.toLowerCase().endsWith('.movviez.com');
       const imgHeaders: Record<string, string> = isSupportedShowHost(parsed.hostname)
         ? { 'User-Agent': NETO_APP_USER_AGENT, Referer: `${parsed.origin}/` }
         : { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36' };
+      if (isMovviezImage) {
+        imgHeaders.Referer = `${MOVVIEZ_ORIGIN}/`;
+        imgHeaders.Origin = MOVVIEZ_ORIGIN;
+      }
       const upstream = await fetch(parsed.toString(), {
         headers: imgHeaders,
       });
