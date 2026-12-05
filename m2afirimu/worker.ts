@@ -1,3 +1,4 @@
+import { syncMovviezCatalog } from './src/edge/movviezCatalog';
 import {
   handleEdgeApi,
   type EdgeEnv,
@@ -11,6 +12,14 @@ interface WorkerExecutionContext {
 const APP_PREFIX = '/m2afirimu';
 
 export default {
+  async scheduled(
+    _controller: { cron: string; scheduledTime: number },
+    env: EdgeEnv,
+    context: WorkerExecutionContext,
+  ): Promise<void> {
+    context.waitUntil(syncMovviezCatalog(env));
+  },
+
   async fetch(
     request: Request,
     env: EdgeEnv,
