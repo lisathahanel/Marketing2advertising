@@ -398,7 +398,7 @@ function parseEpisodesPage(
   const $ = load(html);
   const episodes: EpisodeItem[] = [];
   const seen = new Set<string>();
-  $('a[href*="player.php?id="]').each((_i, el) => {
+  $('a[href*="player.php?id="],a[href*="gotodown.php?id="]').each((_i, el) => {
     const a = $(el);
     try {
       const u = new URL(a.attr('href') || '', MOVVIEZ_ORIGIN);
@@ -409,7 +409,8 @@ function parseEpisodesPage(
       const rawTitle = text(a.attr('title') || a.text() || cardText);
       const epMatch = (rawTitle + ' ' + cardText).match(/\b(?:episode|ep\.?)\s*0*(\d+)\b/i);
       const episodeNumber = epMatch ? Number(epMatch[1]) : episodes.length + 1;
-      const title = rawTitle && rawTitle.length < 100 ? rawTitle : 'Episode ' + episodeNumber;
+      const cleanTitle = rawTitle.replace(/\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}$/i, '').trim();
+      const title = cleanTitle && cleanTitle.length < 100 ? cleanTitle : 'Episode ' + episodeNumber;
       const poster = posterFromCard(card) || series.poster;
       const slug = series.slug + '-s' + seasonNumber + 'e' + episodeNumber + '-p' + id;
       episodes.push({
@@ -436,25 +437,6 @@ async function loadSeriesDetail(
   const seasonLinks = parseSeasonLinks(detail.text);
   const seasonResults = await Promise.all(seasonLinks.map(async (season) => {
     const epPage = await fetchMovviez(season.path);
-    if (series.slug === 'nocturne-4baa6f') {
-      const episodeDoc = load(epPage.text);
-      const linkSamples = episodeDoc('a[href]').map((_i, el) => ({
-        text: text(episodeDoc(el).text()).slice(0, 90),
-        href: episodeDoc(el).attr('href') || '',
-      })).get().filter((entry) => /player|episode|watch|download|id=/i.test(entry.href + ' ' + entry.text)).slice(0, 50);
-      const controlSamples = episodeDoc('button,[onclick],[data-id],[data-href],[data-url]').map((_i, el) => ({
-        text: text(episodeDoc(el).text()).slice(0, 90),
-        onclick: episodeDoc(el).attr('onclick') || '',
-        dataId: episodeDoc(el).attr('data-id') || '',
-        dataHref: episodeDoc(el).attr('data-href') || '',
-        dataUrl: episodeDoc(el).attr('data-url') || '',
-      })).get().slice(0, 30);
-      console.log('M2A_NOCTURNE_EPISODE_DEBUG ' + JSON.stringify({
-        ok: epPage.ok, status: epPage.status, seasonPath: season.path,
-        links: linkSamples, controls: controlSamples,
-        pageText: text(epPage.text).slice(0, 1200),
-      }));
-    }
     const episodes = epPage.ok ? parseEpisodesPage(epPage.text, series, season.seasonNumber) : [];
     return { seasonNumber: season.seasonNumber, label: season.label, episodes };
   }));
@@ -487,7 +469,8 @@ async function getDetailedSeries(
   if (!base || !params) return null;
   let detailed = base;
   let episodesMap = pairsToMap(state.episodes);
-  if (!Array.isArray(base.seasons)) {
+  const hasCachedEpisodes = Array.isArray(base.seasons) && base.seasons.some((season) => season.episodes?.length > 0);
+  if (!hasCachedEpisodes) {
     const loaded = await loadSeriesDetail(base, params);
     detailed = loaded.series;
     for (const ep of loaded.episodes) episodesMap.set(ep.slug, ep);
@@ -777,7 +760,8 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
       const index = (cursor + offset) % Math.max(1, seriesRows.length);
       const [slug, item] = seriesRows[index];
       const params = paramsMap.get(slug);
-      if (!params || Array.isArray(item.seasons)) {
+      const hasEpisodes = Array.isArray(item.seasons) && item.seasons.some((season) => season.episodes?.length > 0);
+      if (!params || hasEpisodes) {
         processed += 1;
         continue;
       }
