@@ -435,32 +435,6 @@ export async function handleEdgeApi(
   const registerMedia = (rawUrl: string) => `${PUBLIC_API_PREFIX}/media/${encodeOpaqueUrl(rawUrl, secret)}`;
   const registerVideo = (rawUrl: string) => `${PUBLIC_API_PREFIX}/video/${encodeOpaqueUrl(rawUrl, secret)}`;
 
-  // Resolve Movviez movie and episode streams only when playback is requested.
-  // Signed URLs are deliberately returned as opaque M2A tokens and are never cached.
-  if (pathname.startsWith('/api/movviez/player/')) {
-    const id = pathname.slice('/api/movviez/player/'.length);
-    if (!/^\d{1,12}$/.test(id)) {
-      return jsonResponse({ error: 'Invalid Movviez player identifier.' }, 400);
-    }
-    const playerPage = await fetchUpstreamHtml(
-      `/player.php?id=${encodeURIComponent(id)}`,
-      `${MOVVIEZ_ORIGIN}/`,
-      MOVVIEZ_ORIGIN
-    );
-    if (!playerPage.ok) {
-      return jsonResponse(
-        { error: 'Movviez player is temporarily unavailable.' },
-        playerPage.status === 404 ? 404 : 502
-      );
-    }
-    const sources = extractPlayerSourcesFast(playerPage.text, registerVideo);
-    const titleTag = playerPage.text.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
-    const title = htmlText(titleTag)
-      .replace(/^play\s*[-|:]\s*/i, '')
-      .replace(/\s*[-|:]\s*movviez\s*$/i, '');
-    return jsonResponse({ provider: 'movviez', id, title, sources }, sources.length ? 200 : 503, 0);
-  }
-
   const movviezCatalogResponse = await handleMovviezCatalogApi(pathname, url, env, registerMedia, registerVideo);
   if (movviezCatalogResponse) return movviezCatalogResponse;
 
