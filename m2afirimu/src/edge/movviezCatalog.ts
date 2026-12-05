@@ -531,7 +531,7 @@ export async function handleMovviezCatalogApi(
       lastLatestSyncAt: state.lastLatestSyncAt || null,
       lastFullCrawlAt: state.lastFullCrawlAt || null,
       lastEpisodesFullSyncAt: state.lastEpisodesFullSyncAt || null,
-      playerValidation: state.playerValidationAt ? { at: state.playerValidationAt, sourceCount: state.playerValidationSourceCount || 0, httpStatus: state.playerValidationHttpStatus || 0, contentType: state.playerValidationContentType || '', message: state.playerValidationMessage || '', server: state.playerValidationServer || '', retryAfter: state.playerValidationRetryAfter || '' } : null,
+      playerValidation: state.playerValidationAt ? { at: state.playerValidationAt, sourceCount: state.playerValidationSourceCount || 0, httpStatus: state.playerValidationHttpStatus || 0, contentType: state.playerValidationContentType || '' } : null,
       syncing: state.fullCrawlMoviePage < state.fullCrawlMovieMaxPage || state.fullCrawlSeriesPage < state.fullCrawlSeriesMaxPage || state.series.some(([, item]) => !Array.isArray(item.seasons) || !item.seasons.some((season) => season.episodes?.length > 0)),
     }, 200, 0);
   }
