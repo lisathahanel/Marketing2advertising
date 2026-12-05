@@ -10,6 +10,7 @@ export const IZENGAD_ORIGIN = 'https://izengad.com';
 export const NETOWATCH_ORIGIN = 'https://netowatch.app';
 export const VEXVJ_ORIGIN = 'https://vexvj.com';
 export const GOLOMU_ORIGIN = 'https://golomu.com';
+export const MOVVIEZ_ORIGIN = 'https://movviez.com';
 
 export const NETO_APP_USER_AGENT =
   'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36 NetoAppsz2';
@@ -88,6 +89,7 @@ export function isAllowedVideoHost(hostname: string): boolean {
     lower.endsWith('.vexvj.com') ||
     lower === 'golomu.com' ||
     lower.endsWith('.golomu.com') ||
+    lower === 'cdn.movviez.com' ||
     lower === 'drive.google.com' ||
     lower.endsWith('.googleusercontent.com') ||
     lower === 'video.wixstatic.com' ||
