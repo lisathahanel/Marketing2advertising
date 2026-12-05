@@ -861,11 +861,6 @@ export async function handleEdgeApi(
       const collected: MovieItem[] = [];
       const seen = new Set<string>();
 
-      const homeRes = await fetchUpstreamHtmlCached('/', 120, IZENGAD_ORIGIN);
-      const homeMovies = homeRes.ok
-        ? parseIzengadListingHtml(homeRes.text, IZENGAD_ORIGIN, { registerMedia }).movies.map(toPublicMovie)
-        : [];
-
       if (q || vjSlug) {
         const searchTerm = q || vjSlug.replace(/^vj-/, 'vj ');
         const [searchRes, p1Res, p2Res] = await Promise.all([
@@ -880,21 +875,13 @@ export async function handleEdgeApi(
 
         for (const r of [searchRes, p1Res, p2Res]) {
           if (!r.ok) continue;
-          const parsed = parseIzengadListingHtml(r.text, IZENGAD_ORIGIN, { registerMedia });
-          for (const m of parsed.movies) {
+          for (const m of parseMovieCardsFast(r.text, registerMedia)) {
             if (!seen.has(m.slug)) {
               seen.add(m.slug);
-              collected.push(toPublicMovie(m));
+              collected.push(m);
             }
           }
         }
-        for (const hm of homeMovies) {
-          if (!seen.has(hm.slug)) {
-            seen.add(hm.slug);
-            collected.push(hm);
-          }
-        }
-
         let filtered = collected;
         if (vjSlug) filtered = filtered.filter((m) => m.vjSlug === vjSlug);
         if (q) {
@@ -947,12 +934,14 @@ export async function handleEdgeApi(
       let maxPage = 1;
       for (const r of responses) {
         if (!r.ok) continue;
-        const parsed = parseIzengadListingHtml(r.text, IZENGAD_ORIGIN, { registerMedia });
-        if (parsed.maxPage > maxPage) maxPage = parsed.maxPage;
-        for (const m of parsed.movies) {
+        for (const match of r.text.matchAll(/[?&]page=(\\d+)/g)) {
+          const pageNumber = Number(match[1]);
+          if (Number.isFinite(pageNumber) && pageNumber > maxPage) maxPage = pageNumber;
+        }
+        for (const m of parseMovieCardsFast(r.text, registerMedia)) {
           if (!seen.has(m.slug)) {
             seen.add(m.slug);
-            collected.push(toPublicMovie(m));
+            collected.push(m);
           }
         }
       }
@@ -982,7 +971,7 @@ export async function handleEdgeApi(
       return jsonResponse(
         {
           movies: paged,
-          vjs: buildVjsFromCatalog([...homeMovies, ...collected], []),
+          vjs: buildVjsFromCatalog(collected, []),
           years,
           total: estimatedTotal,
           page,
