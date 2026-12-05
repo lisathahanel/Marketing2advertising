@@ -593,8 +593,9 @@ export async function handleEdgeApi(
         });
         if (isShow) h.set('Referer', `${new URL(uStr).origin}/`);
         if (isMovviez) {
-          h.set('Referer', `${MOVVIEZ_ORIGIN}/`);
+          h.set('Referer', `${MOVVIEZ_ORIGIN}/player.php`);
           h.set('Origin', MOVVIEZ_ORIGIN);
+          h.set('Accept', 'video/mp4,video/*;q=0.9,*/*;q=0.8');
         }
         const clamped = clampRangeHeader(rawRange, maxChunk);
         if (clamped) h.set('Range', clamped);
