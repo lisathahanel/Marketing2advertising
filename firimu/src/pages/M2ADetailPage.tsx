@@ -45,7 +45,6 @@ export const M2ADetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const episodes = useMemo(() => series?.seasons?.flatMap((season) => season.episodes) ?? [], [series]);
   const activePart = parts[0] ?? null;
   const poster = series?.poster || movie?.poster || activeEpisode?.thumbnail || '';
 
