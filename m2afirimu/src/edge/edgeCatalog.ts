@@ -379,7 +379,7 @@ function extractPlayerSourcesFast(
   const candidates: Array<{ url: string; type?: string; label?: string; resolution?: string }> = [];
   const seen = new Set<string>();
   const add = (raw: string, type?: string, label?: string, resolution?: string) => {
-    const url = decodeHtmlText(raw.trim()).replace(/\\u0026/gi, '&').replace(/\\//g, '/');
+    const url = decodeHtmlText(raw.trim()).replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
     if (!/^https?:\/\//i.test(url)) return;
     try {
       const parsed = new URL(url);
@@ -402,7 +402,7 @@ function extractPlayerSourcesFast(
     );
   }
   // Also scan scripts and player markup for additional direct MP4/HLS/Dropbox URLs.
-  const searchableHtml = html.replace(/\\u0026/gi, '&').replace(/\\//g, '/');
+  const searchableHtml = html.replace(/\\u0026/gi, '&').replace(/\\\//g, '/');
   for (const match of searchableHtml.matchAll(/(https?:\/\/[^"'\s<>\\]+(?:\.(?:mp4|m3u8)(?:\?[^"'\s<>\\]*)?|dropbox\.com\/(?:scl\/fi|s)\/[^"'\s<>\\]+))/gi)) {
     add(match[1]);
   }
