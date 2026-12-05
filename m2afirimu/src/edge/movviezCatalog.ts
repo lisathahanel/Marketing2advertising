@@ -490,6 +490,8 @@ export async function handleMovviezCatalogApi(
   registerMedia: RegisterMedia,
   registerVideo: RegisterVideo,
 ): Promise<Response | null> {
+  const isCatalogRoute = pathname === '/api/home' || pathname === '/api/movies' || pathname === '/api/series' || pathname === '/api/vjs' || pathname === '/api/search' || pathname.startsWith('/api/movie/') || pathname.startsWith('/api/series/') || pathname.startsWith('/api/episode/') || pathname.startsWith('/api/vj/');
+  if (!isCatalogRoute) return null;
   const state = await readState(env);
   if (!state) return null;
   const moviesMap = pairsToMap(state.movies);
@@ -732,7 +734,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
         continue;
       }
       const loaded = await loadSeriesDetail(item, params);
-      if (loaded.series.seasons?.length) {
+      {
         seriesMap.set(slug, loaded.series);
         for (const ep of loaded.episodes) {
           episodeMap.set(ep.slug, ep);
