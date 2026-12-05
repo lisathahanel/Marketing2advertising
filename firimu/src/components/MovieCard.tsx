@@ -26,16 +26,13 @@ export const MovieCard: React.FC<MovieCardProps> = ({
         : `${item.parts.length} Parts`
       : item.contentType === 'series'
         ? 'Series'
-        : item.year;
+        : item.year || 'Movie';
 
   const hasProgress =
     typeof progressPct === 'number' && Number.isFinite(progressPct) && progressPct > 0;
 
-  return (
-    <Link
-      to={resumeUrl || item.pathname}
-      className="group flex flex-col focus-visible:outline-none"
-    >
+  const cardContent = (
+
       <div className="disney-card-frame relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/[0.1] bg-[#0E111E] group-hover:scale-[1.03] group-hover:border-white/80 group-focus-visible:ring-2 group-focus-visible:ring-[#0063E5]">
         <PosterImage
           src={item.posterUrl}
@@ -81,6 +78,18 @@ export const MovieCard: React.FC<MovieCardProps> = ({
           <span>{partCountText}</span>
         </div>
       </div>
+
+    );
+
+  const isM2AItem = item.pathname.startsWith('https://marketing2advertising.com/m2afirimu/');
+
+  return isM2AItem ? (
+    <a href={item.pathname} className="group flex flex-col focus-visible:outline-none">
+      {cardContent}
+    </a>
+  ) : (
+    <Link to={resumeUrl || item.pathname} className="group flex flex-col focus-visible:outline-none">
+      {cardContent}
     </Link>
   );
 };
