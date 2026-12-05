@@ -272,9 +272,9 @@ function decodeHtmlText(value: string): string {
 }
 
 function htmlAttribute(tag: string, name: string): string {
-  const match = tag.match(new RegExp('\\b' + name + '\\s*=\\s*("[^"]*"|\\'[^\\']*\\'|[^\\s>]+)', 'i'));
-  const raw = match?.[1] || '';
-  return decodeHtmlText(raw.replace(/^["']|["']$/g, ''));
+  const pattern = "\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))";
+  const match = tag.match(new RegExp(pattern, 'i'));
+  return decodeHtmlText(match?.[1] || match?.[2] || match?.[3] || '');
 }
 
 function htmlText(fragment: string): string {
