@@ -3,6 +3,13 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+const DEFAULT_API_BASE = import.meta.env.DEV ? '' : '/m2afirimu';
+const API_BASE = (import.meta.env.VITE_API_BASE || DEFAULT_API_BASE).replace(/\/$/, '');
+
+function resolveApiUrl(url: string): string {
+  return url.startsWith('/api/') ? `${API_BASE}${url}` : url;
+}
+
 const DEFAULT_TTL_MS = 45 * 1000;
 const MAX_CACHE_ENTRIES = 120;
 
@@ -43,7 +50,7 @@ export async function fetchJsonCached<T>(
   }
 
   const reqPromise = (async () => {
-    const res = await fetch(url);
+    const res = await fetch(resolveApiUrl(url));
     if (!res.ok) {
       throw new Error(options?.errorMessage || 'Failed to load data.');
     }

@@ -199,6 +199,8 @@ jobs:
             mkdir -p "dist/m2afirimu/$route"
             cp dist/m2afirimu/index.html "dist/m2afirimu/$route/index.html"
           done
+          # GitHub Pages uses this SPA fallback for direct links such as /movie/{slug}.
+          cp dist/m2afirimu/index.html dist/m2afirimu/404.html
           echo "M2A FIRIMU frontend built under /m2afirimu/ and linked to its Cloudflare Worker API."
 
       - name: Publish independent M2A Bot app

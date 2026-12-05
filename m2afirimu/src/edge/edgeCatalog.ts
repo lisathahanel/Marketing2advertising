@@ -41,6 +41,8 @@ import {
   toAbsUpstreamImage,
 } from '../shared/catalogCore.ts';
 
+const PUBLIC_API_PREFIX = '/m2afirimu/api';
+
 export interface EdgeEnv {
   TOKEN_SECRET?: string;
 }
@@ -170,7 +172,7 @@ async function fetchNetoWatchSeriesMerged(
           movieMap.set(slug, {
             slug,
             title: parsed.title,
-            poster: rawPoster ? registerMedia(rawPoster) : `/api/poster/movie/${slug}`,
+            poster: rawPoster ? registerMedia(rawPoster) : `${PUBLIC_API_PREFIX}/poster/movie/${slug}`,
             vjName,
             vjSlug: slugify(vjName) || 'featured-vj',
             year: parsed.year,
@@ -190,7 +192,7 @@ async function fetchNetoWatchSeriesMerged(
           seriesMap.set(slug, {
             slug,
             title: parsed.title,
-            poster: rawPoster ? registerMedia(rawPoster) : `/api/poster/series/${slug}`,
+            poster: rawPoster ? registerMedia(rawPoster) : `${PUBLIC_API_PREFIX}/poster/series/${slug}`,
             vjName,
             vjSlug: slugify(vjName) || 'featured-vj',
             genre: genreLabel || undefined,
@@ -214,13 +216,13 @@ function buildVjsFromCatalog(movies: MovieItem[], series: SeriesItem[]): VjItem[
   for (const m of movies) {
     const cur = counts.get(m.vjSlug) || { name: m.vjName, movies: 0, series: 0, avatar: '' };
     cur.movies += 1;
-    if (!cur.avatar && m.poster.startsWith('/api/media/')) cur.avatar = m.poster;
+    if (!cur.avatar && m.poster.startsWith(`${PUBLIC_API_PREFIX}/media/`)) cur.avatar = m.poster;
     counts.set(m.vjSlug, cur);
   }
   for (const s of series) {
     const cur = counts.get(s.vjSlug) || { name: s.vjName, movies: 0, series: 0, avatar: '' };
     cur.series += 1;
-    if (!cur.avatar && s.poster.startsWith('/api/media/')) cur.avatar = s.poster;
+    if (!cur.avatar && s.poster.startsWith(`${PUBLIC_API_PREFIX}/media/`)) cur.avatar = s.poster;
     counts.set(s.vjSlug, cur);
   }
   return [...counts.entries()]
@@ -230,11 +232,15 @@ function buildVjsFromCatalog(movies: MovieItem[], series: SeriesItem[]): VjItem[
     .sort((a, b) => b.movieCount + b.seriesCount - (a.movieCount + a.seriesCount));
 }
 
+function publicApiPath(path: string): string {
+  return path.startsWith('/api/') ? `/m2afirimu${path}` : path;
+}
+
 function toPublicMovie(m: MovieItem): MovieItem {
   return {
     slug: m.slug,
     title: m.title,
-    poster: m.poster,
+    poster: publicApiPath(m.poster),
     vjName: m.vjName,
     vjSlug: m.vjSlug,
     year: m.year,
@@ -246,7 +252,7 @@ function toPublicSeries(s: SeriesItem): SeriesItem {
   return {
     slug: s.slug,
     title: s.title,
-    poster: s.poster,
+    poster: publicApiPath(s.poster),
     vjName: s.vjName,
     vjSlug: s.vjSlug,
     genre: s.genre,
@@ -259,11 +265,13 @@ export async function handleEdgeApi(
   _ctx: EdgeExecutionContext
 ): Promise<Response> {
   const url = new URL(request.url);
-  const pathname = url.pathname;
+  const pathname = url.pathname.startsWith('/m2afirimu')
+    ? url.pathname.slice('/m2afirimu'.length) || '/'
+    : url.pathname;
   const secret = env.TOKEN_SECRET;
 
-  const registerMedia = (rawUrl: string) => `/api/media/${encodeOpaqueUrl(rawUrl, secret)}`;
-  const registerVideo = (rawUrl: string) => `/api/video/${encodeOpaqueUrl(rawUrl, secret)}`;
+  const registerMedia = (rawUrl: string) => `${PUBLIC_API_PREFIX}/media/${encodeOpaqueUrl(rawUrl, secret)}`;
+  const registerVideo = (rawUrl: string) => `${PUBLIC_API_PREFIX}/video/${encodeOpaqueUrl(rawUrl, secret)}`;
 
   // 1. Opaque Image Proxy
   if (pathname.startsWith('/api/media/')) {
@@ -525,7 +533,7 @@ export async function handleEdgeApi(
           const next = toPublicMovie(m);
           movieMap.set(m.slug, {
             ...next,
-            poster: next.poster.startsWith('/api/media/') ? next.poster : prev?.poster || next.poster,
+            poster: next.poster.startsWith(`${PUBLIC_API_PREFIX}/media/`) ? next.poster : prev?.poster || next.poster,
           });
         }
         for (const s of parsed.shows) {
@@ -749,7 +757,7 @@ export async function handleEdgeApi(
 
     const vjName = meta.vjName || 'M2A Featured VJ';
     const vjSlug = slugify(vjName) || 'featured-vj';
-    const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : `/api/poster/movie/${slug}`;
+    const poster = meta.rawPoster ? registerMedia(meta.rawPoster) : `${PUBLIC_API_PREFIX}/poster/movie/${slug}`;
     const sources = watchRes.ok
       ? await extractPlayerSourcesCore(watchRes.text, registerVideo)
       : [];
@@ -775,8 +783,8 @@ export async function handleEdgeApi(
     const moreByVj = others.filter((m) => m.vjSlug === vjSlug).slice(0, 6);
     const related = others.filter((m) => m.vjSlug !== vjSlug).slice(0, 6);
 
-    if (sources[0]?.url.startsWith('/api/video/')) {
-      const rawFirst = decodeOpaqueUrl(sources[0].url.slice('/api/video/'.length), secret);
+    if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
+      const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
       if (rawFirst) {
         _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
       }
@@ -976,7 +984,7 @@ export async function handleEdgeApi(
         registerMedia,
       });
 
-      const poster = parsed.rawPoster ? registerMedia(parsed.rawPoster) : `/api/poster/series/${slug}`;
+      const poster = parsed.rawPoster ? registerMedia(parsed.rawPoster) : `${PUBLIC_API_PREFIX}/poster/series/${slug}`;
 
       let seasons: SeasonGroup[] = [];
       if (parsed.seasonLinks.length > 0) {
@@ -1073,7 +1081,7 @@ export async function handleEdgeApi(
 
     const poster = parsedSeries.rawPoster
       ? registerMedia(parsedSeries.rawPoster)
-      : `/api/poster/series/${parsedEp.seriesSlug}`;
+      : `${PUBLIC_API_PREFIX}/poster/series/${parsedEp.seriesSlug}`;
 
     let seasons: SeasonGroup[] = [];
     if (parsedSeries.seasonLinks.length > 0) {
@@ -1147,8 +1155,8 @@ export async function handleEdgeApi(
       firstEpisodeSlug: flatEpisodes[0]?.slug,
     };
 
-    if (sources[0]?.url.startsWith('/api/video/')) {
-      const rawFirst = decodeOpaqueUrl(sources[0].url.slice('/api/video/'.length), secret);
+    if (sources[0]?.url.startsWith(`${PUBLIC_API_PREFIX}/video/`)) {
+      const rawFirst = decodeOpaqueUrl(sources[0].url.slice(`${PUBLIC_API_PREFIX}/video/`.length), secret);
       if (rawFirst) {
         _ctx.waitUntil(resolveDirectVideoUrl(rawFirst).catch(() => undefined));
       }

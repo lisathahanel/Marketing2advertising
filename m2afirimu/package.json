@@ -11,8 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "cf:dev": "npx wrangler pages dev dist",
-    "cf:deploy": "npm run build && npx wrangler pages deploy dist --project-name=m2a-firimu"
+    "cf:dev": "npx wrangler dev --config wrangler.jsonc",
+    "cf:deploy": "npx wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

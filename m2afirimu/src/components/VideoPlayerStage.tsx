@@ -46,12 +46,12 @@ function getBufferedAheadSeconds(video: HTMLVideoElement | null): number {
 }
 
 function toPreloadEndpoint(videoUrl: string, offsetBytes = 0): string | null {
-  if (!videoUrl.startsWith('/api/video/')) return null;
-  const token = videoUrl.slice('/api/video/'.length).split('?')[0];
+  if (!videoUrl.startsWith('/m2afirimu/api/video/')) return null;
+  const token = videoUrl.slice('/m2afirimu/api/video/'.length).split('?')[0];
   if (!token) return null;
   return offsetBytes > 0
-    ? `/api/preload/${token}?offset=${Math.floor(offsetBytes)}`
-    : `/api/preload/${token}`;
+    ? `/m2afirimu/api/preload/${token}?offset=${Math.floor(offsetBytes)}`
+    : `/m2afirimu/api/preload/${token}`;
 }
 
 export function VideoPlayerStage({
