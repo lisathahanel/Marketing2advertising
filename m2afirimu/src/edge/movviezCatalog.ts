@@ -281,9 +281,18 @@ function publicMovie(item: MovieItem, registerMedia: RegisterMedia): MovieItem {
   return { ...item, poster };
 }
 
+function publicEpisode(item: EpisodeItem, registerMedia: RegisterMedia): EpisodeItem {
+  const thumbnail = item.thumbnail && /^https?:\/\//i.test(item.thumbnail) ? registerMedia(item.thumbnail) : item.thumbnail;
+  return { ...item, thumbnail };
+}
+
 function publicSeries(item: SeriesItem, registerMedia: RegisterMedia): SeriesItem {
   const poster = item.poster && /^https?:\/\//i.test(item.poster) ? registerMedia(item.poster) : item.poster;
-  return { ...item, poster };
+  const seasons = item.seasons?.map((season) => ({
+    ...season,
+    episodes: season.episodes.map((episode) => publicEpisode(episode, registerMedia)),
+  }));
+  return { ...item, poster, seasons };
 }
 
 function publicVj(item: VjItem, registerMedia: RegisterMedia): VjItem {
@@ -454,7 +463,7 @@ async function getDetailedSeries(
   if (!base || !params) return null;
   let detailed = base;
   let episodesMap = pairsToMap(state.episodes);
-  if (!Array.isArray(base.seasons) || base.seasons.length === 0) {
+  if (!Array.isArray(base.seasons)) {
     const loaded = await loadSeriesDetail(base, params);
     detailed = loaded.series;
     for (const ep of loaded.episodes) episodesMap.set(ep.slug, ep);
@@ -613,9 +622,9 @@ export async function handleMovviezCatalogApi(
     const idx = flat.findIndex((e) => e.slug === slug);
     const sources = await resolvePlayer(playerId, registerVideo);
     return response({
-      episode, series: publicSeries(series, registerMedia), streams: [], sources,
-      prevEpisode: idx > 0 ? flat[idx - 1] : null,
-      nextEpisode: idx >= 0 && idx < flat.length - 1 ? flat[idx + 1] : null,
+      episode: publicEpisode(episode, registerMedia), series: publicSeries(series, registerMedia), streams: [], sources,
+      prevEpisode: idx > 0 ? publicEpisode(flat[idx - 1], registerMedia) : null,
+      nextEpisode: idx >= 0 && idx < flat.length - 1 ? publicEpisode(flat[idx + 1], registerMedia) : null,
     }, sources.length ? 200 : 503, 0);
   }
 
@@ -641,8 +650,9 @@ function mergeVjDirectory(html: string, state: CatalogState): void {
   $('a').each((_i, el) => {
     const a = $(el);
     const name = text(a.text() || a.attr('title') || '');
-    if (!/\bVJ\b/i.test(name) && name.length > 30) return;
+    const href = a.attr('href') || '';
     if (!name || name.length > 50) return;
+    if (!/\bVJ\b/i.test(name) && !/[?&]category=/i.test(href) && !/vj/i.test(href)) return;
     const normalized = normalizeVjName(name);
     const slug = slugify(normalized);
     if (!slug) return;
@@ -717,7 +727,7 @@ export async function syncMovviezCatalog(env: MovviezEnv): Promise<void> {
       const index = (cursor + offset) % Math.max(1, seriesRows.length);
       const [slug, item] = seriesRows[index];
       const params = paramsMap.get(slug);
-      if (!params || (Array.isArray(item.seasons) && item.seasons.length > 0)) {
+      if (!params || Array.isArray(item.seasons)) {
         processed += 1;
         continue;
       }
