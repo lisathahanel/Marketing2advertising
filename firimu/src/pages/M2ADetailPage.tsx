@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {Link, useParams} from 'react-router-dom';
 import {ChevronLeft, Film, Play} from 'lucide-react';
 import {FirimuPlayer} from '../components/FirimuPlayer.tsx';
@@ -65,19 +65,22 @@ export const M2ADetailPage: React.FC = () => {
   const [series, setSeries] = useState<M2ASeries | null>(null);
   const [activeEpisode, setActiveEpisode] = useState<M2AEpisode | null>(null);
   const [parts, setParts] = useState<MoviePart[]>([]);
+  const [activeSourceIndex, setActiveSourceIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const activePart = parts[0] ?? null;
+  const activePart = parts[activeSourceIndex] ?? null;
   const poster = series?.poster || movie?.poster || activeEpisode?.thumbnail || '';
 
   const loadEpisode = useCallback(async (episode: M2AEpisode, posterUrl: string) => {
     setActiveEpisode(episode);
     setParts([]);
+    setActiveSourceIndex(0);
     setError('');
     try {
       const data = await fetchApiJson<EpisodeResponse>(`${API}/episode/${encodeURIComponent(episode.slug)}`);
       setParts(toParts(data.sources, posterUrl, episode.title));
+      setActiveSourceIndex(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load this episode.');
     }
@@ -91,6 +94,7 @@ export const M2ADetailPage: React.FC = () => {
     setSeries(null);
     setActiveEpisode(null);
     setParts([]);
+    setActiveSourceIndex(0);
     const endpoint = isSeries ? 'series' : 'movie';
     fetchApiJson<MovieResponse | SeriesResponse>(`${API}/${endpoint}/${encodeURIComponent(slug)}`)
       .then(async (data) => {
@@ -99,6 +103,7 @@ export const M2ADetailPage: React.FC = () => {
           const found = (data as MovieResponse).movie;
           setMovie(found);
           setParts(toParts(found.sources, found.poster, found.title));
+          setActiveSourceIndex(0);
         } else {
           const found = (data as SeriesResponse).series;
           setSeries(found);
@@ -112,6 +117,12 @@ export const M2ADetailPage: React.FC = () => {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [isSeries, slug, loadEpisode]);
+
+  const handleSourceError = useCallback((): boolean => {
+    if (activeSourceIndex + 1 >= parts.length) return false;
+    setActiveSourceIndex((index) => Math.min(index + 1, parts.length - 1));
+    return true;
+  }, [activeSourceIndex, parts.length]);
 
   const title = series?.title || movie?.title || 'Loading title';
   const vjName = series?.vjName || movie?.vjName || 'M2A Featured VJ';
@@ -137,6 +148,8 @@ export const M2ADetailPage: React.FC = () => {
                 movieTitle={activeEpisode?.title || title}
                 part={activePart}
                 fallbackPoster={poster}
+                autoResume
+                onSourceError={handleSourceError}
               />
               {error && <p className="mt-3 text-sm text-amber-300">{error}</p>}
               <h1 className="mt-5 font-display text-2xl font-bold text-white sm:text-3xl">{title}</h1>
