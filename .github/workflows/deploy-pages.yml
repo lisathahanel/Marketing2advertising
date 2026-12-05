@@ -392,6 +392,18 @@ jobs:
           bun install --frozen-lockfile
           bunx wrangler deploy --config wrangler.jsonc
 
+      - name: Ensure M2A FIRIMU opaque-token secret is configured
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: m2afirimu
+        run: |
+          set -eu
+          if ! bunx wrangler secret list --config wrangler.jsonc | grep -q 'TOKEN_SECRET'; then
+            openssl rand -hex 32 | bunx wrangler secret put TOKEN_SECRET --config wrangler.jsonc
+            echo "Created a private Worker token secret."
+          else
+            echo "Private Worker token secret is already configured."
+          fi
+
       - name: Smoke-test M2A FIRIMU live catalogue and playback APIs
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
