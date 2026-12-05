@@ -512,7 +512,7 @@ export async function handleMovviezCatalogApi(
       lastLatestSyncAt: state.lastLatestSyncAt || null,
       lastFullCrawlAt: state.lastFullCrawlAt || null,
       lastEpisodesFullSyncAt: state.lastEpisodesFullSyncAt || null,
-      syncing: state.fullCrawlMoviePage < state.fullCrawlMovieMaxPage || (state.episodes.length < state.series.length),
+      syncing: state.fullCrawlMoviePage < state.fullCrawlMovieMaxPage || state.fullCrawlSeriesPage < state.fullCrawlSeriesMaxPage || state.series.some(([, item]) => !Array.isArray(item.seasons)),
     }, 200, 0);
   }
 
