@@ -55,7 +55,15 @@ export function usePWAInstall() {
     window.addEventListener('m2a:app-installed', handleInstalled);
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((err) => {
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+        updateViaCache: 'none',
+      }).then((registration) => {
+        // Prompt browsers to retrieve the corrected worker instead of keeping
+        // the old navigation-caching behaviour until a later visit.
+        registration.update().catch((err) => {
+          console.warn('ServiceWorker update check failed:', err);
+        });
+      }).catch((err) => {
         console.warn('ServiceWorker registration error:', err);
       });
     }
