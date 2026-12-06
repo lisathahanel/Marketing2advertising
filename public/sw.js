@@ -1,4 +1,4 @@
-const CACHE_NAME = 'm2a-cache-v7';
+const CACHE_NAME = 'm2a-cache-v8';
 
 function scopedUrl(path = '') {
   return new URL(path, self.registration.scope).toString();
@@ -39,22 +39,33 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // The standalone Email Extractor is a separate production entry point.
-  // Never let an old cached app shell replace it with the main homepage.
-  if (url.pathname === '/m2a-emailextractor.html' && request.mode === 'navigate') {
+  // Separate applications have their own HTML entry points. The root M2A
+  // service worker must never replace /apps/, /firimu/, /tv/, /radio/, or
+  // other sub-app navigations with the cached main homepage.
+  if (request.mode === 'navigate') {
+    if (url.pathname !== '/') return;
+
+    // Only the actual homepage may use the cached app shell as an offline
+    // fallback. Never cache or replay another route as the homepage.
     event.respondWith(
-      fetch(request).catch(() => new Response(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Email Extractor offline</title><body style="margin:0;background:#05070D;color:#e2e8f0;font:16px system-ui;padding:32px"><h1>Email Extractor is temporarily unavailable offline</h1><p>Reconnect to the internet and refresh this page.</p></body></html>',
-        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-      ))
+      fetch(request).then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(async () => {
+        return (await caches.match(scopedUrl(''))) ||
+          (await caches.match(scopedUrl('index.html'))) ||
+          Response.error();
+      })
     );
     return;
   }
 
   const isFeedOrApi = url.pathname.includes('/feeds/') || url.pathname.includes('/api/');
-  const isNavigation = request.mode === 'navigate';
 
-  if (isFeedOrApi || isNavigation) {
+  if (isFeedOrApi) {
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -66,7 +77,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           const cached = await caches.match(request);
-          return cached || (url.pathname === '/' ? caches.match(scopedUrl('index.html')) : Response.error());
+          return cached || Response.error();
         })
     );
     return;
