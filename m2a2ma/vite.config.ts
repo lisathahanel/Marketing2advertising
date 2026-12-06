@@ -131,6 +131,11 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          // The root M2A PWA is only the domain homepage and /tools/* app.
+          // Do not let Workbox's SPA navigation fallback return the cached
+          // homepage for separately published applications or Blogger pages
+          // such as /m2a-emailextractor/, /tv/, /radio/, /firimu/, /p/*, etc.
+          navigateFallbackDenylist: [/^\\/(?!$|index\\.html$|tools(?:\\/|$))/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
