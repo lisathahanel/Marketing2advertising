@@ -135,7 +135,7 @@ export default defineConfig(() => {
           // Do not let Workbox's SPA navigation fallback return the cached
           // homepage for separately published applications or Blogger pages
           // such as /m2a-emailextractor/, /tv/, /radio/, /firimu/, /p/*, etc.
-          navigateFallbackDenylist: [/^\\/(?!$|index\\.html$|tools(?:\\/|$))/],
+          navigateFallbackDenylist: [/^\/(?!$|index\.html$|tools(?:\/|$))/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
