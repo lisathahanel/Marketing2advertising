@@ -142,7 +142,7 @@
         try { const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'null'); if(saved?.items?.length)items=saved.items; } catch {}
       }
     }
-    loading=false; render();
+    loading=false; lastFetched=Date.now(); render();
   }
 
   function filteredItems() {
@@ -280,7 +280,7 @@
     if(path===BASE+'/movies')filter='movie';
     else if(path===BASE+'/series')filter='series';
     else if(!path.includes('/movie/')&&!path.includes('/series/'))filter='all';
-    currentPage=1;render();window.scrollTo({top:0,behavior:'instant'});
+    currentPage=1;render();window.scrollTo({top:0,behavior:'auto'});
   }
 
   function bindCommon() {
