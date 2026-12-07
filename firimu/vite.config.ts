@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
-  const appBasePath = process.env.VITE_APP_BASE_PATH || appBasePath;
+  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
   const appPath = appBasePath.replace(/\/$/, '');
   return {
     base: appBasePath,
@@ -67,7 +67,7 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
-  const appBasePath = process.env.VITE_APP_BASE_PATH || appBasePath;
+  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
   const appPath = appBasePath.replace(/\/$/, '');
   return {
     base: appBasePath,
@@ -130,7 +130,7 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
-  const appBasePath = process.env.VITE_APP_BASE_PATH || appBasePath;
+  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
   const appPath = appBasePath.replace(/\/$/, '');
   return {
     base: appBasePath,
@@ -191,7 +191,7 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
-  const appBasePath = process.env.VITE_APP_BASE_PATH || appBasePath;
+  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
   const appPath = appBasePath.replace(/\/$/, '');
   return {
     base: appBasePath,
