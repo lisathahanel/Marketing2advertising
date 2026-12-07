@@ -22,7 +22,6 @@ interface HomeScreenProps {
 const quickLinks = [
   { label: 'Movies', sub: 'Explore the library', tab: 'firimu' as TabType, Icon: Film, color: 'text-rose-300', glow: 'from-rose-500/20', border: 'hover:border-rose-400/50', orb: 'bg-rose-400/15' },
   { label: 'Videos', sub: 'Watch the M2A video feed', path: '/vidoes', Icon: CirclePlay, color: 'text-fuchsia-300', glow: 'from-fuchsia-500/20', border: 'hover:border-fuchsia-400/50', orb: 'bg-fuchsia-400/15' },
-  { label: 'Radio', sub: 'Listen live', path: '/radio/', Icon: Radio, color: 'text-amber-300', glow: 'from-amber-400/20', border: 'hover:border-amber-300/50', orb: 'bg-amber-400/15' },
   { label: 'TV', sub: 'Live channels', tab: 'tv' as TabType, Icon: Tv, color: 'text-lime-300', glow: 'from-lime-400/20', border: 'hover:border-lime-300/50', orb: 'bg-lime-400/15' },
   { label: 'Games', sub: 'Play something', tab: 'games' as TabType, Icon: Gamepad2, color: 'text-sky-300', glow: 'from-sky-400/20', border: 'hover:border-sky-300/50', orb: 'bg-sky-400/15' },
   { label: 'Information', sub: 'Guides & updates', tab: 'blogs' as TabType, Icon: Info, color: 'text-violet-300', glow: 'from-violet-500/20', border: 'hover:border-violet-300/50', orb: 'bg-violet-400/15' },
@@ -167,7 +166,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* M2A destinations */}
       <section>
         <div className="mb-4 flex items-end justify-between"><div><p className="text-[9px] font-black uppercase tracking-[.24em] text-[#7CFF00]">Jump right in</p><h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">Explore M2A</h2></div><span className="hidden text-[10px] text-slate-500 sm:block">Explore entertainment, tools and videos</span></div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-10">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-9">
           {quickLinks.map(({ label, sub, tab, path, Icon, color, glow, border, orb }) => <button key={label} onClick={() => { if (path) { if (isM2AEmbedded()) openM2APageInNewTab(path); else window.location.assign(path); } else if (tab) onSelectTab(tab); }} className={`group relative min-h-[116px] overflow-hidden rounded-2xl border border-white/[.09] bg-gradient-to-br ${glow} to-[#0b101a] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.04)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(0,0,0,.35)] ${border}`}><span className={`absolute -right-5 -top-6 h-20 w-20 rounded-full blur-2xl transition group-hover:scale-150 ${orb}`} /><span className={`relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-black/25 ${color} shadow-[0_0_22px_rgba(255,255,255,.04)] transition group-hover:scale-110`}><Icon className="h-5 w-5" /></span><span className="relative mt-3 block text-xs font-black text-white">{label}</span><span className="relative mt-0.5 block text-[9px] text-slate-500">{sub}</span></button>)}
         </div>
       </section>
