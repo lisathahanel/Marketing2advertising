@@ -23,14 +23,14 @@ export const VJDirectoryPage: React.FC = () => {
   }, [items, vjs]);
 
   return <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-    <SeoHead title={\`All Video Jockeys — \${SITE_NAME}\`} description="Explore Video Jockey collections, movies and series in the FIRIMU catalogue." canonicalPath="/vjs" />
+    <SeoHead title={`All Video Jockeys — ${SITE_NAME}`} description="Explore Video Jockey collections, movies and series in the FIRIMU catalogue." canonicalPath="/vjs" />
     <div className="mb-8 flex items-end justify-between gap-4 border-b border-white/[0.08] pb-6">
       <div><p className="mb-2 text-xs font-bold uppercase tracking-[.22em] text-[#D8B65A]">Meet the voices</p><h1 className="font-display text-3xl font-extrabold text-white sm:text-4xl">Video Jockeys</h1><p className="mt-2 text-sm text-[#A4A9B8]">Browse collections by narrator and discover their movies and series.</p></div>
       <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-[#D8B65A]">{people.length} profiles</span>
     </div>
     {loading && !items.length ? <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{Array.from({length:10}).map((_,i)=><div key={i} className="h-40 animate-pulse rounded-2xl bg-white/[0.05]"/>)}</div> :
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {people.map((person) => <Link key={person.slug} to={\`/vj/\${person.slug}\`} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#151515] transition hover:-translate-y-1 hover:border-[#D8B65A]/60">
+      {people.map((person) => <Link key={person.slug} to={`/vj/${person.slug}`} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#151515] transition hover:-translate-y-1 hover:border-[#D8B65A]/60">
         <div className="relative h-36 overflow-hidden bg-gradient-to-br from-[#3a3020] via-[#191714] to-[#101010]">
           {person.poster ? <img src={person.poster} alt="" loading="lazy" className="h-full w-full object-cover opacity-45 blur-[1px] transition duration-500 group-hover:scale-105"/> : null}
           <div className="absolute inset-0 bg-gradient-to-t from-[#151515] via-black/15 to-transparent"/>
