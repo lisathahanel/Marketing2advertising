@@ -27,7 +27,23 @@
           });
         return;
       }
-      if (path === "/ganda" || path.indexOf("/ganda/") === 0) {\n        fetch("/ganda/index.html", { cache: "no-store" })\n          .then(function (response) { if (!response.ok) throw new Error("FIRIMU app entry unavailable"); return response.text(); })\n          .then(function (html) { document.open(); document.write(html); document.close(); })\n          .catch(function () { window.location.replace("/ganda/"); });\n        return;\n      }\n      if (path === "/firimu" || path.indexOf("/firimu/") === 0) {
+      if (path === "/ganda" || path.indexOf("/ganda/") === 0) {
+        // Serve FIRIMU's standalone app shell for direct visits to nested routes.
+        fetch("/ganda/index.html", { cache: "no-store" })
+          .then(function (response) {
+            if (!response.ok) throw new Error("FIRIMU app entry unavailable");
+            return response.text();
+          })
+          .then(function (html) {
+            document.open();
+            document.write(html);
+            document.close();
+          })
+          .catch(function () {
+            window.location.replace("/ganda/");
+          });
+        return;
+      }\n      if (path === "/firimu" || path.indexOf("/firimu/") === 0) {
         // GitHub Pages has no per-folder SPA rewrite. Load the Firimu app shell
         // while preserving the requested URL so BrowserRouter can render it.
         fetch("/firimu/index.html", { cache: "no-store" })
