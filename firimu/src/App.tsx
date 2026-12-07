@@ -15,6 +15,12 @@ const LabelArchivePage = lazy(() =>
     default: m.LabelArchivePage,
   })),
 );
+const VJDirectoryPage = lazy(() =>
+  import('./pages/VJDirectoryPage.tsx').then((m) => ({default: m.VJDirectoryPage})),
+);
+const VJDetailPage = lazy(() =>
+  import('./pages/VJDetailPage.tsx').then((m) => ({default: m.VJDetailPage})),
+);
 const OfflineLibraryPage = lazy(() =>
   import('./pages/OfflineLibraryPage.tsx').then((m) => ({
     default: m.OfflineLibraryPage,
@@ -68,6 +74,8 @@ export default function App() {
             <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/vjs" element={<VJDirectoryPage />} />
+                <Route path="/vj/:slug" element={<VJDetailPage />} />
                 <Route path="/m2a/:kind/:slug" element={<M2ADetailPage />} />
                 <Route path="/:year/:month/:slug" element={<MovieDetailPage />} />
                 <Route
