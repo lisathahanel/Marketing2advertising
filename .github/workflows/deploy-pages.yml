@@ -144,6 +144,7 @@ jobs:
           set -eu
           rm -rf dist/ganda
           mkdir -p dist/ganda
+          node --check ganda-app/app.js
           cp -a ganda-app/. dist/ganda/
           test -s dist/ganda/index.html
           test -s dist/ganda/app.js
