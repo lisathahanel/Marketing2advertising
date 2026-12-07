@@ -139,6 +139,23 @@ jobs:
           test -s dist/firimu/manifest.webmanifest
           echo "Firimu React app built and published under /firimu/."
 
+      - name: Build and publish the standalone FIRIMU app under /ganda/
+        run: |
+          set -eu
+          cd firimu
+          VITE_APP_BASE_PATH=/ganda/ bun run build
+          cd ..
+          mkdir -p dist/ganda
+          cp -a firimu/dist/. dist/ganda/
+          # Keep the legacy /firimu app intact while publishing a separately branded build.
+          if [ -f dist/ganda/robots.txt ]; then sed -i 's#/firimu/#/ganda/#g' dist/ganda/robots.txt; fi
+          if [ -f dist/ganda/sitemap.xml ]; then sed -i 's#/firimu/#/ganda/#g' dist/ganda/sitemap.xml; fi
+          test -s dist/ganda/index.html
+          grep -Eq 'src="/ganda/assets/[^"]+\\.js"' dist/ganda/index.html
+          grep -Eq 'href="/ganda/assets/[^"]+\\.css"' dist/ganda/index.html
+          test -s dist/ganda/manifest.webmanifest
+          echo "Standalone FIRIMU app built and published under /ganda/."
+
       - name: Build and publish independent Email Extractor app
         run: |
           set -eu
