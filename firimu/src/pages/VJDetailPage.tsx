@@ -19,7 +19,7 @@ export const VJDetailPage: React.FC = () => {
   const series = collection.filter((item) => item.contentType === 'series');
   const sections = [{heading: 'Movies', entries: movies}, {heading: 'Series', entries: series}];
   return <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-    <SeoHead title={\`\${name} Collection — \${SITE_NAME}\`} description={\`Browse movies and series narrated by \${name} in FIRIMU.\`} canonicalPath={\`/vj/\${slug}\`}/>
+    <SeoHead title={`${name} Collection — ${SITE_NAME}`} description={`Browse movies and series narrated by ${name} in FIRIMU.`} canonicalPath={`/vj/${slug}`}/>
     <Link to="/vjs" className="mb-6 inline-flex items-center gap-2 text-sm text-[#D8B65A] hover:text-white"><ArrowLeft size={16}/> All VJs</Link>
     <section className="mb-10 rounded-3xl border border-[#D8B65A]/20 bg-gradient-to-br from-[#292318] via-[#171614] to-[#101010] p-7 sm:p-10">
       <p className="text-xs font-bold uppercase tracking-[.22em] text-[#D8B65A]">FIRIMU VJ collection</p>
