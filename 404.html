@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opening FIRIMU...</title>
+  <title>Opening Ganda Cinema...</title>
 </head>
 <body>
   <p id="fallback-message">Opening the requested page...</p>
@@ -28,10 +28,10 @@
         return;
       }
       if (path === "/ganda" || path.indexOf("/ganda/") === 0) {
-        // Serve FIRIMU's standalone app shell for direct visits to nested routes.
+        // Serve the independent Ganda Cinema app shell for direct visits to nested routes.
         fetch("/ganda/index.html", { cache: "no-store" })
           .then(function (response) {
-            if (!response.ok) throw new Error("FIRIMU app entry unavailable");
+            if (!response.ok) throw new Error("Ganda app entry unavailable");
             return response.text();
           })
           .then(function (html) {

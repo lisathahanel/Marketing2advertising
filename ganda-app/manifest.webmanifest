@@ -1,0 +1,14 @@
+{
+  "id": "/ganda/",
+  "name": "Ganda Cinema",
+  "short_name": "Ganda",
+  "description": "Discover movies, VJ collections and series episodes.",
+  "start_url": "/ganda/",
+  "scope": "/ganda/",
+  "display": "standalone",
+  "background_color": "#101114",
+  "theme_color": "#101114",
+  "icons": [
+    {"src": "/ganda/ganda-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
