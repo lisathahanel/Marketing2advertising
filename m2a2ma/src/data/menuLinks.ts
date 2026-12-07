@@ -8,7 +8,8 @@ export type MenuIconKey =
   | 'briefcase'
   | 'video'
   | 'info'
-  | 'phone';
+  | 'phone'
+  | 'radio';
 
 export interface ExternalMenuLink {
   id: string;
@@ -66,6 +67,13 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     label: 'Jobs & Sponsorships',
     href: 'https://marketing2advertising.com/jobs/',
     icon: 'briefcase',
+    category: 'explore',
+  },
+  {
+    id: 'radio',
+    label: 'Radio',
+    href: 'https://marketing2advertising.com/radio/',
+    icon: 'radio',
     category: 'explore',
   },
   {
