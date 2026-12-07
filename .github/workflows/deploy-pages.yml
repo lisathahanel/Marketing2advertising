@@ -139,22 +139,25 @@ jobs:
           test -s dist/firimu/manifest.webmanifest
           echo "Firimu React app built and published under /firimu/."
 
-      - name: Build and publish the standalone FIRIMU app under /ganda/
+      - name: Build and publish the independent Ganda Cinema app under /ganda/
         run: |
           set -eu
-          cd firimu
-          VITE_APP_BASE_PATH=/ganda/ bun run build
-          cd ..
+          rm -rf dist/ganda
           mkdir -p dist/ganda
-          cp -a firimu/dist/. dist/ganda/
-          # Keep the legacy /firimu app intact while publishing a separately branded build.
-          if [ -f dist/ganda/robots.txt ]; then sed -i 's#/firimu/#/ganda/#g' dist/ganda/robots.txt; fi
-          if [ -f dist/ganda/sitemap.xml ]; then sed -i 's#/firimu/#/ganda/#g' dist/ganda/sitemap.xml; fi
+          cp -a ganda-app/. dist/ganda/
           test -s dist/ganda/index.html
-          grep -Eq 'src="/ganda/assets/[^"]+\.js"' dist/ganda/index.html
-          grep -Eq 'href="/ganda/assets/[^"]+\.css"' dist/ganda/index.html
+          test -s dist/ganda/app.js
+          test -s dist/ganda/styles.css
           test -s dist/ganda/manifest.webmanifest
-          echo "Standalone FIRIMU app built and published under /ganda/."
+          grep -Fq 'Ganda Cinema' dist/ganda/index.html
+          grep -Fq 'GANDA' dist/ganda/app.js
+          grep -Fq 'nakamovies' dist/ganda/app.js
+          grep -Fq 'nakaseries' dist/ganda/app.js
+          if grep -Fq 'firimu/src' dist/ganda/index.html; then
+            echo "Ganda must not load the FIRIMU React application."
+            exit 1
+          fi
+          echo "Independent Ganda Cinema app published under /ganda/ with its own HTML, JavaScript, CSS and manifest."
 
       - name: Build and publish independent Email Extractor app
         run: |
