@@ -14,6 +14,7 @@ import {
   Menu,
   Phone,
   PlaySquare,
+  Radio,
   Tv,
   X,
 } from 'lucide-react';
@@ -45,6 +46,8 @@ function renderLinkIcon(key: MenuIconKey) {
       return <Briefcase className={cls} />;
     case 'video':
       return <PlaySquare className={cls} />;
+    case 'radio':
+      return <Radio className={cls} />;
     case 'info':
       return <Info className={cls} />;
     case 'phone':
