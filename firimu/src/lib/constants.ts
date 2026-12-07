@@ -1,6 +1,6 @@
-export const SITE_NAME = 'Marketing2Advertising Firimu';
+export const SITE_NAME = 'FIRIMU';
 export const SITE_SHORT_NAME = 'Firimu';
-export const BASE_PATH = '/firimu';
+export const BASE_PATH = (import.meta.env.VITE_APP_BASE_PATH || '/firimu/').replace(/\/$/, '');
 export const CANONICAL_ORIGIN = 'https://marketing2advertising.com';
 export const CANONICAL_BASE_URL = `${CANONICAL_ORIGIN}${BASE_PATH}`;
 export const BLOGGER_SOURCE_ORIGIN = 'https://www.marketing2advertising.com';
@@ -34,4 +34,4 @@ export const VJ_LIST = [
 export const FOOTER_TAGLINE =
   'Discover movies and series, explore titles by genre and VJ, and find your next watch.';
 export const FOOTER_COPYRIGHT =
-  'Copyright © 2026 marketing2advertising All Right Reserved';
+  '© 2026 FIRIMU. All rights reserved.';

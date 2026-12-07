@@ -134,11 +134,11 @@ export default function App() {
     // Use the dedicated Firimu application for the movie and series catalogue.
     // Keep the main M2A home, TV, games, blogs, and other tools on this app.
     if (tab === 'firimu') {
-      window.location.assign('/firimu/');
+      window.location.assign('/ganda/');
       return;
     }
     if (tab === 'catalogue') {
-      window.location.assign('/firimu/search/label/nakaseries');
+      window.location.assign('/ganda/search/label/nakaseries');
       return;
     }
     if (isM2AEmbedded()) {

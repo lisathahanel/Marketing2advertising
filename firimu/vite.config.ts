@@ -6,8 +6,10 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
+  const appPath = appBasePath.replace(/\/$/, '');
   return {
-    base: '/firimu/',
+    base: appBasePath,
     plugins: [
       react(),
       tailwindcss(),
@@ -22,30 +24,30 @@ export default defineConfig(() => {
           'offline.html',
         ],
         manifest: {
-          id: '/firimu/',
-          name: 'Marketing2Advertising Firimu',
+          id: appBasePath,
+          name: 'FIRIMU',
           short_name: 'Firimu',
-          description: 'Discover movies and series, browse by genre and VJ, and explore multi-part titles and episodes.',
-          theme_color: '#040714',
-          background_color: '#040714',
+          description: 'Explore movies, series, episodes and Video Jockey collections in FIRIMU.',
+          theme_color: '#0b0b0d',
+          background_color: '#0b0b0d',
           display: 'standalone',
-          start_url: '/firimu/',
-          scope: '/firimu/',
+          start_url: appBasePath,
+          scope: appBasePath,
           icons: [
             {
-              src: '/firimu/pwa-192x192.png',
+              src: `${appPath}/pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/firimu/pwa-512x512.png',
+              src: `${appPath}/pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/firimu/pwa-maskable-512x512.png',
+              src: `${appPath}/pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -54,12 +56,12 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: '/firimu/index.html',
+          navigateFallback: `${appPath}/index.html`,
           navigateFallbackDenylist: [
-            /^\/firimu\/api\//,
-            /^\/firimu\/sitemap\.xml$/,
-            /^\/firimu\/robots\.txt$/,
-            /^\/firimu\/offline\.html$/,
+            new RegExp(`^${appPath}/api/`),
+            new RegExp(`^${appPath}/sitemap\\.xml$`),
+            new RegExp(`^${appPath}/robots\\.txt$`),
+            new RegExp(`^${appPath}/offline\\.html$`),
           ],
           runtimeCaching: [
             {
@@ -105,10 +107,10 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/firimu\/api\/.*/i,
+              urlPattern: new RegExp(`${appPath}/api/.*`, 'i'),
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'firimu-api-cache',
+                cacheName: `${appPath.slice(1)}-api-cache`,
                 networkTimeoutSeconds: 8,
                 expiration: {
                   maxEntries: 40,

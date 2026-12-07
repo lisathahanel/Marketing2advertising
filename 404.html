@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opening Marketing2Advertising...</title>
+  <title>Opening FIRIMU...</title>
 </head>
 <body>
   <p id="fallback-message">Opening the requested page...</p>
@@ -24,6 +24,23 @@
           })
           .catch(function () {
             window.location.replace("/tv/");
+          });
+        return;
+      }
+      if (path === "/ganda" || path.indexOf("/ganda/") === 0) {
+        // Serve FIRIMU's standalone app shell for direct visits to nested routes.
+        fetch("/ganda/index.html", { cache: "no-store" })
+          .then(function (response) {
+            if (!response.ok) throw new Error("FIRIMU app entry unavailable");
+            return response.text();
+          })
+          .then(function (html) {
+            document.open();
+            document.write(html);
+            document.close();
+          })
+          .catch(function () {
+            window.location.replace("/ganda/");
           });
         return;
       }
