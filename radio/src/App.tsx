@@ -50,7 +50,7 @@ const M2A_MENU_LINKS: ExternalMenuItem[] = [
   },
   {
     label: 'Firimu',
-    href: 'https://marketing2advertising.com/firimu/',
+    href: 'https://marketing2advertising.com/ganda/',
     description: 'Movies & feature streams',
     iconKey: 'film',
   },
