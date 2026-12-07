@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Link2,
   Moon,
+  Radio,
   Search,
   Star,
   Sun,
@@ -550,6 +551,15 @@ function AppShell() {
                     Open any market clock, calculator, PDF utility, media transcriber, or web tool in its own dedicated SEO-indexed page.
                   </p>
                 </div>
+                <a
+                  href="https://marketing2advertising.com/radio/"
+                  aria-label="Open M2A Radio"
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-950 sm:self-end"
+                >
+                  <Radio className="h-4 w-4" />
+                  <span>Listen to Radio</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
