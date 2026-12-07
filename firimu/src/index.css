@@ -7,17 +7,17 @@
 
 @layer base {
   html {
-    background-color: #040714;
+    background-color: #0b0b0d;
     color: #F9F9F9;
     font-family: var(--font-sans);
     color-scheme: dark;
   }
 
   body {
-    background-color: #040714;
+    background-color: #0b0b0d;
     background-image: radial-gradient(
       ellipse 85% 45% at 50% -8%,
-      rgba(26, 65, 155, 0.22),
+      rgba(174, 125, 39, 0.20),
       transparent 72%
     );
     background-attachment: fixed;
@@ -41,7 +41,7 @@
   scrollbar-width: none;
 }
 
-/* Disney+ subtle card lift & bright metallic border transition */
+/* FIRIMU cinematic card lift and warm metallic border transition */
 .disney-card-frame {
   box-shadow:
     rgb(0 0 0 / 69%) 0px 20px 28px -12px,
@@ -58,7 +58,7 @@
     rgb(0 0 0 / 72%) 0px 20px 18px -10px;
 }
 
-/* Disney+ animated nav underline */
+/* FIRIMU animated navigation underline */
 .disney-nav-link {
   position: relative;
 }
