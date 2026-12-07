@@ -29,7 +29,7 @@ export const MENU_LINKS: ExternalMenuLink[] = [
   {
     id: 'firimu',
     label: 'Firimu',
-    href: 'https://marketing2advertising.com/firimu/',
+    href: 'https://marketing2advertising.com/ganda/',
     icon: 'film',
     category: 'explore',
   },
