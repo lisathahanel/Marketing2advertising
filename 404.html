@@ -43,7 +43,8 @@
             window.location.replace("/ganda/");
           });
         return;
-      }\n      if (path === "/firimu" || path.indexOf("/firimu/") === 0) {
+      }
+      if (path === "/firimu" || path.indexOf("/firimu/") === 0) {
         // GitHub Pages has no per-folder SPA rewrite. Load the Firimu app shell
         // while preserving the requested URL so BrowserRouter can render it.
         fetch("/firimu/index.html", { cache: "no-store" })
