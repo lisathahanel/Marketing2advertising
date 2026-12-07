@@ -60,69 +60,7 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [
             new RegExp(`^${appPath}/api/`),
             new RegExp(`^${appPath}/sitemap\\.xml$`),
-            new RegExp(`^${appPath}/robots\\.txtimport tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import {defineConfig} from 'vite';
-import {VitePWA} from 'vite-plugin-pwa';
-
-export default defineConfig(() => {
-  const appBasePath = process.env.VITE_APP_BASE_PATH || '/firimu/';
-  const appPath = appBasePath.replace(/\/$/, '');
-  return {
-    base: appBasePath,
-    plugins: [
-      react(),
-      tailwindcss(),
-      VitePWA({
-        registerType: 'prompt',
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'offline.html',
-        ],
-        manifest: {
-          id: appBasePath,
-          name: 'FIRIMU',
-          short_name: 'Firimu',
-          description: 'Explore movies, series, episodes and Video Jockey collections in FIRIMU.',
-          theme_color: '#0b0b0d',
-          background_color: '#0b0b0d',
-          display: 'standalone',
-          start_url: appBasePath,
-          scope: appBasePath,
-          icons: [
-            {
-              src: `${appPath}/pwa-192x192.png`,
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: `${appPath}/pwa-512x512.png`,
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: `${appPath}/pwa-maskable-512x512.png`,
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
-        },
-        workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallback: `${appPath}/index.html`,
-          navigateFallbackDenylist: [
-            new RegExp(`^${appPath}/api/`),
-            new RegExp(`^${appPath}/sitemap\\.xml$`),
-            ),
+            new RegExp(`^${appPath}/robots\\.txt$`),
             new RegExp(`^${appPath}/offline\\.html$`),
           ],
           runtimeCaching: [
