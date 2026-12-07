@@ -21,6 +21,9 @@ const VJDirectoryPage = lazy(() =>
 const VJDetailPage = lazy(() =>
   import('./pages/VJDetailPage.tsx').then((m) => ({default: m.VJDetailPage})),
 );
+const DiscoveryPage = lazy(() =>
+  import('./pages/DiscoveryPage.tsx').then((m) => ({default: m.DiscoveryPage})),
+);
 const OfflineLibraryPage = lazy(() =>
   import('./pages/OfflineLibraryPage.tsx').then((m) => ({
     default: m.OfflineLibraryPage,
@@ -76,6 +79,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/vjs" element={<VJDirectoryPage />} />
                 <Route path="/vj/:slug" element={<VJDetailPage />} />
+                <Route path="/discover" element={<DiscoveryPage />} />
                 <Route path="/m2a/:kind/:slug" element={<M2ADetailPage />} />
                 <Route path="/:year/:month/:slug" element={<MovieDetailPage />} />
                 <Route

@@ -166,6 +166,14 @@ export const Header: React.FC = () => {
           </Link>
 
           <Link
+            to="/discover"
+            data-active={location.pathname === '/discover'}
+            className="disney-nav-link whitespace-nowrap shrink-0 py-2 transition-colors hover:text-white"
+          >
+            Explore
+          </Link>
+
+          <Link
             to={`/search/label/${SERIES_FEED_LABEL}`}
             data-active={location.pathname.includes(SERIES_FEED_LABEL)}
             className="disney-nav-link whitespace-nowrap shrink-0 py-2 transition-colors hover:text-white"
@@ -307,6 +315,13 @@ export const Header: React.FC = () => {
                 </div>
               )}
             </div>
+
+            <Link
+              to="/discover"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#F9F9F9] hover:bg-white/[0.07]"
+            >
+              Explore more sources
+            </Link>
 
             <Link
               to={`/search/label/${SERIES_FEED_LABEL}`}
