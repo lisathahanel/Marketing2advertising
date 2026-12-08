@@ -55,6 +55,12 @@ import PasswordGeneratorTool from './components/tools/PasswordGeneratorTool';
 import DateCalculatorTool from './components/tools/DateCalculatorTool';
 import CodeMetaTools from './components/tools/CodeMetaTools';
 
+declare global {
+  interface Window {
+    adsbygoogle?: Array<Record<string, unknown>>;
+  }
+}
+
 const FAVORITES_KEY = 'meridian_favorites_v1';
 const THEME_KEY = 'meridian_theme_v1';
 
@@ -133,6 +139,8 @@ function renderActiveTool(toolId: ToolId) {
 
 function AppShell() {
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const horizontalAdRef = useRef<HTMLElement>(null);
+  const horizontalAdPushedRef = useRef(false);
 
   const [route, setRoute] = useState<AppRoute>(() => getInitialRoute());
   const [favorites, setFavorites] = useState<ToolId[]>(() => loadInitialFavorites());
@@ -147,6 +155,19 @@ function AppShell() {
       return false;
     }
   });
+
+  useEffect(() => {
+    const ad = horizontalAdRef.current;
+    if (!ad || horizontalAdPushedRef.current || ad.getAttribute('data-adsbygoogle-status')) return;
+
+    try {
+      horizontalAdPushedRef.current = true;
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (error) {
+      horizontalAdPushedRef.current = false;
+      console.warn('M2A horizontal AdSense ad could not be initialized:', error);
+    }
+  }, []);
 
   // Normalize legacy ?tool=<id> or /<id> URLs to canonical /tools/<id> on initial load
   useEffect(() => {
@@ -533,6 +554,19 @@ function AppShell() {
             </div>
           )}
         </section>
+
+        {/* Horizontal 2027 AdSense unit directly below Pinned Favorites */}
+        <div className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+          <ins
+            ref={horizontalAdRef}
+            className="adsbygoogle"
+            style={{ display: 'block', width: '100%' }}
+            data-ad-client="ca-pub-2269884583846743"
+            data-ad-slot="2144680430"
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        </div>
 
         {/* Dedicated Route View: Home Directory vs. Standalone Tool Page */}
         {route.type === 'home' || !activeTool ? (
