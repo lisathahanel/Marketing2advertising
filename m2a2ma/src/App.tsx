@@ -29,7 +29,6 @@ import {
 } from './utils/seo';
 
 import SeoHead from './components/SeoHead';
-import TopAdBanner from './components/TopAdBanner';
 import AppMenu from './components/AppMenu';
 import LegalFooterLinks from './components/LegalFooterLinks';
 import { MediaTranscriberProvider } from './context/MediaTranscriberContext';
@@ -403,7 +402,6 @@ function AppShell() {
       {/* Main Workspace */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-5 space-y-5">
         {/* Top Above-the-Fold Ad Placement */}
-        <TopAdBanner />
 
         {/* Smart Search & Pinned Favorites Bar */}
         <section aria-label="Quick Search and Pinned Favorites" className="space-y-3">
