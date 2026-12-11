@@ -53,7 +53,7 @@ interface MovieResponse { movie: M2AMovie }
 interface SeriesResponse { series: M2ASeries }
 interface EpisodeResponse { episode: M2AEpisode; sources?: StreamSource[] }
 
-function toParts(sources: StreamSource[] | undefined, poster: string, title: string, source: string): MoviePart[] {
+function toParts(sources: StreamSource[] | undefined, poster: string, title: string, sourceMode: string): MoviePart[] {
   const seen = new Set<string>();
   const uniqueSources = (sources || []).filter((source) => {
     if (!source.url) return false;
@@ -80,7 +80,7 @@ function toParts(sources: StreamSource[] | undefined, poster: string, title: str
       partNumber: index + 1,
       title: `${title} — ${label}`,
       label,
-      url: apiAsset(source.url, source),
+      url: apiAsset(source.url, sourceMode),
       sourceType,
       posterUrl: poster,
     };
