@@ -51,7 +51,8 @@ async function fetchAllPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
   const first = await fetchPage<T>(kind, 1);
   const field = kind === 'movies' ? 'movies' : 'series';
   const firstItems = (first[field] ?? []) as T[];
-  const pageCount = Math.min(Math.max(first.totalPages ?? 1, 1), MAX_PAGES);
+  const reportedPages = first.totalPages ?? Math.ceil((first.total ?? firstItems.length) / VJS_PAGE_LIMIT);
+  const pageCount = Math.min(Math.max(reportedPages || 1, 1), MAX_PAGES);
   const pages: T[] = [...firstItems];
 
   for (let start = 2; start <= pageCount; start += PAGE_CONCURRENCY) {
@@ -156,7 +157,7 @@ export async function loadM2AAdditions(existing: MovieItem[]): Promise<MovieItem
 
 
 const VJS_API = '/vjs/api';
-const VJS_PAGE_LIMIT = 36;
+const VJS_PAGE_LIMIT = 72;
 
 interface VJSMovie {
   slug: string;
@@ -211,14 +212,25 @@ async function fetchVJSPage<T>(
   kind: 'movies' | 'series',
   page: number,
 ): Promise<VJSPage<T>> {
-  const response = await fetch(
-    `${VJS_API}/${kind}?limit=${VJS_PAGE_LIMIT}&page=${page}&sort=new`,
-    {headers: {Accept: 'application/json'}, cache: 'no-store'},
-  );
-  if (!response.ok) {
-    throw new Error(`VJS ${kind} page ${page} returned ${response.status}`);
+  const url = `${VJS_API}/${kind}?limit=${VJS_PAGE_LIMIT}&page=${page}&sort=new`;
+  let lastError: unknown = new Error(`VJS ${kind} page ${page} could not be loaded`);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: {Accept: 'application/json'},
+        cache: 'no-store',
+      });
+      if (response.ok) return (await response.json()) as VJSPage<T>;
+      const transient = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
+      lastError = new Error(`VJS ${kind} page ${page} returned ${response.status}`);
+      if (!transient || attempt === 2) throw lastError;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) throw error;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 500 * (attempt + 1)));
   }
-  return (await response.json()) as VJSPage<T>;
+  throw lastError;
 }
 
 async function fetchAllVJSPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
