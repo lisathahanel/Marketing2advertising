@@ -5,7 +5,21 @@ import {FirimuPlayer} from '../components/FirimuPlayer.tsx';
 import {PosterImage} from '../components/PosterImage.tsx';
 import type {MoviePart} from '../lib/bloggerParser.ts';
 
-const API = '/m2afirimu/api';
+function apiAsset(path: string, source: string): string {
+  if (!path || source !== 'vjs') return path;
+  if (/^https?:\\/\\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
+        url.pathname = `/vjs${url.pathname}`;
+      }
+      return url.toString();
+    } catch {
+      return path;
+    }
+  }
+  return path.startsWith('/api/') ? `/vjs${path}` : path;
+}
 
 async function fetchApiJson<T>(url: string): Promise<T> {
   let lastError: unknown = new Error('The M2A playback service is temporarily unavailable.');
@@ -39,7 +53,7 @@ interface MovieResponse { movie: M2AMovie }
 interface SeriesResponse { series: M2ASeries }
 interface EpisodeResponse { episode: M2AEpisode; sources?: StreamSource[] }
 
-function toParts(sources: StreamSource[] | undefined, poster: string, title: string): MoviePart[] {
+function toParts(sources: StreamSource[] | undefined, poster: string, title: string, source: string): MoviePart[] {
   const seen = new Set<string>();
   const uniqueSources = (sources || []).filter((source) => {
     if (!source.url) return false;
@@ -66,7 +80,7 @@ function toParts(sources: StreamSource[] | undefined, poster: string, title: str
       partNumber: index + 1,
       title: `${title} — ${label}`,
       label,
-      url: source.url,
+      url: apiAsset(source.url, source),
       sourceType,
       posterUrl: poster,
     };
@@ -74,7 +88,8 @@ function toParts(sources: StreamSource[] | undefined, poster: string, title: str
 }
 
 export const M2ADetailPage: React.FC = () => {
-  const {kind = 'movie', slug = ''} = useParams<{kind: string; slug: string}>();
+  const {source = 'm2a', kind = 'movie', slug = ''} = useParams<{source: string; kind: string; slug: string}>();
+  const API = source === 'vjs' ? '/vjs/api' : '/m2afirimu/api';
   const isSeries = kind === 'series';
   const [movie, setMovie] = useState<M2AMovie | null>(null);
   const [series, setSeries] = useState<M2ASeries | null>(null);
@@ -94,12 +109,12 @@ export const M2ADetailPage: React.FC = () => {
     setError('');
     try {
       const data = await fetchApiJson<EpisodeResponse>(`${API}/episode/${encodeURIComponent(episode.slug)}`);
-      setParts(toParts(data.sources, posterUrl, episode.title));
+      setParts(toParts(data.sources, posterUrl, episode.title, source));
       setActiveSourceIndex(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load this episode.');
     }
-  }, []);
+  }, [API, source]);
 
   useEffect(() => {
     let active = true;
@@ -116,11 +131,13 @@ export const M2ADetailPage: React.FC = () => {
         if (!active) return;
         if (!isSeries) {
           const found = (data as MovieResponse).movie;
-          setMovie(found);
-          setParts(toParts(found.sources, found.poster, found.title));
+          const normalizedMovie = {...found, poster: apiAsset(found.poster, source)};
+          setMovie(normalizedMovie);
+          setParts(toParts(found.sources, normalizedMovie.poster, found.title, source));
           setActiveSourceIndex(0);
         } else {
-          const found = (data as SeriesResponse).series;
+          const rawSeries = (data as SeriesResponse).series;
+          const found = {...rawSeries, poster: apiAsset(rawSeries.poster, source)};
           setSeries(found);
           const first = found.seasons?.flatMap((season) => season.episodes)[0];
           if (first) await loadEpisode(first, found.poster);
@@ -131,7 +148,7 @@ export const M2ADetailPage: React.FC = () => {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isSeries, slug, loadEpisode]);
+  }, [isSeries, slug, loadEpisode, source]);
 
   const handleSourceError = useCallback((): boolean => {
     if (activeSourceIndex + 1 >= parts.length) return false;
