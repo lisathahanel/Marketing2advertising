@@ -80,6 +80,7 @@ export default function App() {
                 <Route path="/vjs" element={<VJDirectoryPage />} />
                 <Route path="/vj/:slug" element={<VJDetailPage />} />
                 <Route path="/discover" element={<DiscoveryPage />} />
+                <Route path="/m2a/:source/:kind/:slug" element={<M2ADetailPage />} />
                 <Route path="/m2a/:kind/:slug" element={<M2ADetailPage />} />
                 <Route path="/:year/:month/:slug" element={<MovieDetailPage />} />
                 <Route
