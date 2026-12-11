@@ -51,8 +51,7 @@ async function fetchAllPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
   const first = await fetchPage<T>(kind, 1);
   const field = kind === 'movies' ? 'movies' : 'series';
   const firstItems = (first[field] ?? []) as T[];
-  const reportedPages = first.totalPages ?? Math.ceil((first.total ?? firstItems.length) / VJS_PAGE_LIMIT);
-  const pageCount = Math.min(Math.max(reportedPages || 1, 1), MAX_PAGES);
+  const pageCount = Math.min(Math.max(first.totalPages ?? 1, 1), MAX_PAGES);
   const pages: T[] = [...firstItems];
 
   for (let start = 2; start <= pageCount; start += PAGE_CONCURRENCY) {
@@ -241,7 +240,8 @@ async function fetchAllVJSPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
     throw new Error(`VJS ${kind} catalogue requires authentication`);
   }
 
-  const pageCount = Math.min(Math.max(first.totalPages ?? 1, 1), MAX_PAGES);
+  const reportedPages = first.totalPages ?? Math.ceil((first.total ?? firstItems.length) / VJS_PAGE_LIMIT);
+  const pageCount = Math.min(Math.max(reportedPages || 1, 1), MAX_PAGES);
   const items: T[] = [...firstItems];
   for (let start = 2; start <= pageCount; start += PAGE_CONCURRENCY) {
     const pageNumbers = Array.from(
