@@ -1,4 +1,4 @@
-import {loadM2AAdditions} from './m2aCatalogSync.ts';
+import {loadLiveCatalogueAdditions} from './m2aCatalogSync.ts';
 import {
   parseBloggerFeed,
   parseBloggerPagesFeed,
@@ -468,7 +468,7 @@ export async function loadSingleMovieFast(
 }
 
 async function mergeLiveM2ACatalogue(snapshot: CatalogueSnapshot): Promise<CatalogueSnapshot> {
-  const additions = await loadM2AAdditions(snapshot.items);
+  const additions = await loadLiveCatalogueAdditions(snapshot.items);
   if (additions.length === 0) return snapshot;
   const items = [...snapshot.items, ...additions].sort(
     (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
@@ -533,7 +533,7 @@ export async function loadCatalogue(forceRefresh = false): Promise<CatalogueSnap
         }
 
         // Keep the Firimu catalogue useful even if Blogger is blocked or offline.
-        const m2aOnlyItems = await loadM2AAdditions([]);
+        const m2aOnlyItems = await loadLiveCatalogueAdditions([]);
         if (m2aOnlyItems.length > 0) {
           const m2aOnlySnapshot: CatalogueSnapshot = {
             items: m2aOnlyItems,

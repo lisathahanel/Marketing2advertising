@@ -153,3 +153,174 @@ export async function loadM2AAdditions(existing: MovieItem[]): Promise<MovieItem
     return [];
   }
 }
+
+
+const VJS_API = '/vjs/api';
+const VJS_PAGE_LIMIT = 36;
+
+interface VJSMovie {
+  slug: string;
+  title: string;
+  poster: string;
+  backdrop?: string;
+  vjName: string;
+  vjSlug: string;
+  year?: string;
+  category?: string;
+  synopsis?: string;
+}
+
+interface VJSSeries {
+  slug: string;
+  title: string;
+  poster: string;
+  backdrop?: string;
+  vjName: string;
+  vjSlug: string;
+  genre?: string;
+  synopsis?: string;
+}
+
+interface VJSPage<T> {
+  movies?: T[];
+  series?: T[];
+  totalPages?: number;
+  total?: number;
+  requiresAuth?: boolean;
+}
+
+function vjsPublicAsset(path: string | undefined): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      if (url.origin === M2A_ORIGIN && url.pathname.startsWith('/api/')) {
+        url.pathname = `/vjs${url.pathname}`;
+      }
+      return url.toString();
+    } catch {
+      return path;
+    }
+  }
+  if (path.startsWith('/api/')) return `/vjs${path}`;
+  if (path.startsWith('/vjs/')) return path;
+  return path.startsWith('/') ? `${M2A_ORIGIN}${path}` : path;
+}
+
+async function fetchVJSPage<T>(
+  kind: 'movies' | 'series',
+  page: number,
+): Promise<VJSPage<T>> {
+  const response = await fetch(
+    `${VJS_API}/${kind}?limit=${VJS_PAGE_LIMIT}&page=${page}&sort=new`,
+    {headers: {Accept: 'application/json'}},
+  );
+  if (!response.ok) {
+    throw new Error(`VJS ${kind} page ${page} returned ${response.status}`);
+  }
+  return (await response.json()) as VJSPage<T>;
+}
+
+async function fetchAllVJSPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
+  const first = await fetchVJSPage<T>(kind, 1);
+  const field = kind === 'movies' ? 'movies' : 'series';
+  const firstItems = (first[field] ?? []) as T[];
+  if (first.requiresAuth && firstItems.length === 0) {
+    throw new Error(`VJS ${kind} catalogue requires authentication`);
+  }
+
+  const pageCount = Math.min(Math.max(first.totalPages ?? 1, 1), MAX_PAGES);
+  const items: T[] = [...firstItems];
+  for (let start = 2; start <= pageCount; start += PAGE_CONCURRENCY) {
+    const pageNumbers = Array.from(
+      {length: Math.min(PAGE_CONCURRENCY, pageCount - start + 1)},
+      (_, index) => start + index,
+    );
+    const batches = await Promise.all(
+      pageNumbers.map((page) => fetchVJSPage<T>(kind, page)),
+    );
+    for (const batch of batches) {
+      items.push(...(((batch[field] ?? []) as T[])));
+    }
+  }
+  return items;
+}
+
+async function loadVJSAdditions(existing: MovieItem[]): Promise<MovieItem[]> {
+  try {
+    const [movies, series] = await Promise.all([
+      fetchAllVJSPages<VJSMovie>('movies'),
+      fetchAllVJSPages<VJSSeries>('series'),
+    ]);
+    const existingKeys = new Set(
+      existing.map((item) => `${item.contentType}:${titleKey(item.displayTitle || item.title)}`),
+    );
+    const additions: MovieItem[] = [];
+    const fetchedAt = Date.now();
+
+    for (const [index, movie] of movies.entries()) {
+      const key = `movie:${titleKey(movie.title || '')}`;
+      if (!movie.slug || !movie.title || existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      const publishedAt = new Date(fetchedAt - index * 1000).toISOString();
+      additions.push({
+        id: `vjs:movie:${movie.slug}`,
+        title: movie.title,
+        displayTitle: movie.title,
+        pathname: `/m2a/vjs/movie/${encodeURIComponent(movie.slug)}`,
+        year: movie.year || '',
+        month: '',
+        slug: movie.slug,
+        publishedAt,
+        updatedAt: publishedAt,
+        posterUrl: vjsPublicAsset(movie.poster),
+        backdropUrl: vjsPublicAsset(movie.backdrop),
+        vjName: movie.vjName || 'M2A Featured VJ',
+        genres: splitGenres(movie.category),
+        labels: ['vjs', 'movie'],
+        contentType: 'movie',
+        isLiveTv: false,
+        synopsis: movie.synopsis ? [movie.synopsis] : [],
+        parts: [],
+      });
+    }
+
+    for (const [index, item] of series.entries()) {
+      const key = `series:${titleKey(item.title || '')}`;
+      if (!item.slug || !item.title || existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      const publishedAt = new Date(fetchedAt - (movies.length + index) * 1000).toISOString();
+      additions.push({
+        id: `vjs:series:${item.slug}`,
+        title: item.title,
+        displayTitle: item.title,
+        pathname: `/m2a/vjs/series/${encodeURIComponent(item.slug)}`,
+        year: '',
+        month: '',
+        slug: item.slug,
+        publishedAt,
+        updatedAt: publishedAt,
+        posterUrl: vjsPublicAsset(item.poster),
+        backdropUrl: vjsPublicAsset(item.backdrop),
+        vjName: item.vjName || 'M2A Featured VJ',
+        genres: splitGenres(item.genre),
+        labels: ['vjs', 'series'],
+        contentType: 'series',
+        isLiveTv: false,
+        synopsis: item.synopsis ? [item.synopsis] : [],
+        parts: [],
+      });
+    }
+
+    return additions;
+  } catch {
+    // VJS is an additional source; keep the existing Firimu catalogue available if it is offline.
+    return [];
+  }
+}
+
+export async function loadLiveCatalogueAdditions(existing: MovieItem[]): Promise<MovieItem[]> {
+  const m2aAdditions = await loadM2AAdditions(existing);
+  const vjsAdditions = await loadVJSAdditions([...existing, ...m2aAdditions]);
+  return [...m2aAdditions, ...vjsAdditions];
+}
