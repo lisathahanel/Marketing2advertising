@@ -7,7 +7,7 @@ import type {MoviePart} from '../lib/bloggerParser.ts';
 
 function apiAsset(path: string, source: string): string {
   if (!path || source !== 'vjs') return path;
-  if (/^https?:\\/\\//i.test(path)) {
+  if (/^https?:\/\//i.test(path)) {
     try {
       const url = new URL(path);
       if (url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
