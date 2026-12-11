@@ -103,7 +103,8 @@ export const M2ADetailPage: React.FC = () => {
   const poster = series?.poster || movie?.poster || activeEpisode?.thumbnail || '';
 
   const loadEpisode = useCallback(async (episode: M2AEpisode, posterUrl: string) => {
-    setActiveEpisode(episode);
+    const normalizedEpisode = {...episode, thumbnail: apiAsset(episode.thumbnail, source)};
+    setActiveEpisode(normalizedEpisode);
     setParts([]);
     setActiveSourceIndex(0);
     setError('');
