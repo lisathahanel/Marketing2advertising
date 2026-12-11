@@ -23,7 +23,7 @@ export interface CatalogueSnapshot {
   source: 'api' | 'jsonp' | 'cache';
 }
 
-const SNAPSHOT_STORAGE_KEY = 'firimu_catalogue_snapshot_v5';
+const SNAPSHOT_STORAGE_KEY = 'firimu_catalogue_snapshot_v6';
 const SINGLE_MOVIE_CACHE_KEY = 'firimu_single_movie_cache_v1';
 const PAGES_STORAGE_KEY = 'firimu_pages_snapshot_v1';
 const STATIC_HOSTING_SESSION_KEY = 'firimu_static_host_v1';
