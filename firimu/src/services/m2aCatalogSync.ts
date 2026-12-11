@@ -213,7 +213,7 @@ async function fetchVJSPage<T>(
 ): Promise<VJSPage<T>> {
   const response = await fetch(
     `${VJS_API}/${kind}?limit=${VJS_PAGE_LIMIT}&page=${page}&sort=new`,
-    {headers: {Accept: 'application/json'}},
+    {headers: {Accept: 'application/json'}, cache: 'no-store'},
   );
   if (!response.ok) {
     throw new Error(`VJS ${kind} page ${page} returned ${response.status}`);
@@ -313,8 +313,9 @@ async function loadVJSAdditions(existing: MovieItem[]): Promise<MovieItem[]> {
     }
 
     return additions;
-  } catch {
-    // VJS is an additional source; keep the existing Firimu catalogue available if it is offline.
+  } catch (error) {
+    // Keep the existing Firimu catalogue available, but make failed imports diagnosable.
+    console.warn('[Firimu] VJS catalogue sync failed:', error);
     return [];
   }
 }
