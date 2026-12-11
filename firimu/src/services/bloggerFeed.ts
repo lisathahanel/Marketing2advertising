@@ -482,6 +482,37 @@ async function mergeLiveM2ACatalogue(snapshot: CatalogueSnapshot): Promise<Catal
   };
 }
 
+// Refresh live M2A and VJS sources even when the main Firimu snapshot is still fresh.
+// This ensures a newly deployed VJS catalogue is imported on the next app open.
+export async function refreshLiveCatalogueSnapshot(
+  snapshot: CatalogueSnapshot,
+): Promise<CatalogueSnapshot> {
+  const additions = await loadLiveCatalogueAdditions(snapshot.items);
+  if (additions.length === 0) return snapshot;
+
+  const knownPaths = new Set(snapshot.items.map((item) => normalizeMoviePathname(item.pathname)));
+  const missing = additions.filter((item) => {
+    const key = normalizeMoviePathname(item.pathname);
+    if (!key || knownPaths.has(key)) return false;
+    knownPaths.add(key);
+    return true;
+  });
+  if (missing.length === 0) return snapshot;
+
+  const updated: CatalogueSnapshot = {
+    ...snapshot,
+    items: [...snapshot.items, ...missing].sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+    ),
+    genres: Array.from(new Set([...snapshot.genres, ...missing.flatMap((item) => item.genres)])),
+    vjs: Array.from(new Set([...snapshot.vjs, ...missing.map((item) => item.vjName)])),
+    fetchedAt: Date.now(),
+  };
+  memorySnapshot = updated;
+  saveStoredSnapshot(updated);
+  return updated;
+}
+
 export async function loadCatalogue(forceRefresh = false): Promise<CatalogueSnapshot> {
   if (
     !forceRefresh &&

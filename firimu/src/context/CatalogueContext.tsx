@@ -27,6 +27,7 @@ import {
   loadCatalogue,
   loadStaticPages,
   normalizeMoviePathname,
+  refreshLiveCatalogueSnapshot,
 } from '../services/bloggerFeed.ts';
 
 export interface PartPlaybackProgress {
@@ -249,7 +250,18 @@ export const CatalogueProvider: React.FC<{children: React.ReactNode}> = ({
     const initial = initialSnapshotRef.current;
     const isFresh =
       initial && Date.now() - initial.fetchedAt < CLIENT_CACHE_TTL_MS;
-    if (isFresh) {
+    if (initial && isFresh) {
+      // Refresh live VJS/M2A sources even when the main catalogue cache is fresh.
+      void refreshLiveCatalogueSnapshot(initial)
+        .then((snapshot) => {
+          if (snapshot === initial) return;
+          setItems(snapshot.items);
+          setGenres(snapshot.genres);
+          setVjs(snapshot.vjs);
+        })
+        .catch((error) => {
+          console.warn('[Firimu] Live catalogue refresh failed:', error);
+        });
       return;
     }
     void fetchCatalogue(false);
