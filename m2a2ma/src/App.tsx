@@ -139,7 +139,7 @@ function renderActiveTool(toolId: ToolId) {
 
 function AppShell() {
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const horizontalAdRef = useRef<HTMLElement>(null);
+  const horizontalAdRef = useRef<HTMLModElement>(null);
   const horizontalAdPushedRef = useRef(false);
 
   const [route, setRoute] = useState<AppRoute>(() => getInitialRoute());
