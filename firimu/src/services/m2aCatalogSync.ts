@@ -237,10 +237,10 @@ async function fetchAllVJSPages<T>(kind: 'movies' | 'series'): Promise<T[]> {
       (_, index) => start + index,
     );
     const batches = await Promise.all(
-      pageNumbers.map((page) => fetchVJSPage<T>(kind, page).catch(() => null)),
+      pageNumbers.map((page) => fetchVJSPage<T>(kind, page)),
     );
     for (const batch of batches) {
-      if (batch) items.push(...(((batch[field] ?? []) as T[])));
+      items.push(...(((batch[field] ?? []) as T[])));
     }
   }
   return items;
