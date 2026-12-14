@@ -63,6 +63,13 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     category: 'explore',
   },
   {
+    id: 'aviator',
+    label: 'Aviator',
+    href: 'https://marketing2advertising.com/aviator',
+    icon: 'gamepad',
+    category: 'explore',
+  },
+  {
     id: 'jobs',
     label: 'Jobs & Sponsorships',
     href: 'https://marketing2advertising.com/jobs/',
