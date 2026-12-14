@@ -167,6 +167,23 @@ export const AppsScreen: React.FC<AppsScreenProps> = ({ apps, onTriggerAd }) => 
             </span>
           </div>
 
+          {/* Featured External App: Aviator */}
+          <a
+            href="https://marketing2advertising.com/aviator"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/15 to-yellow-500/5 px-4 py-3 hover:border-amber-400/60 transition"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-2xl">✈️</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-black text-white">M2A Aviator</span>
+                <span className="block text-xs text-slate-400">Open the Aviator game</span>
+              </span>
+            </span>
+            <span className="shrink-0 rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-black">PLAY NOW ↗</span>
+          </a>
+
           {/* Search Bar */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
