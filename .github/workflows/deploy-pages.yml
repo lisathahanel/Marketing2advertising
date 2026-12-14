@@ -349,6 +349,30 @@ jobs:
           grep -Fq "window.location.replace('/firimu/'" dist/ganda/index.html
           echo "The retired /ganda/ URL now redirects visitors to the existing /firimu/ app."
 
+      - name: Temporarily route Firimu URL to the new VJS application
+        run: |
+          set -eu
+          mkdir -p dist/firimu
+          cat > dist/firimu/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta http-equiv="refresh" content="0;url=/vjs/">
+              <link rel="canonical" href="https://marketing2advertising.com/vjs/">
+              <title>FIRIMU — Movies &amp; Series</title>
+            </head>
+            <body>
+              <script>window.location.replace('/vjs/' + window.location.search + window.location.hash);</script>
+              <p>Opening <a href="/vjs/">FIRIMU — Movies &amp; Series</a>…</p>
+            </body>
+          </html>
+          EOF
+          test -s dist/firimu/index.html
+          grep -Fq "window.location.replace('/vjs/'" dist/firimu/index.html
+          echo "The /firimu/ URL now redirects to the new /vjs/ application."
+
       # vfrrxx remains a separate app source for the planned /radio/ section.
       # Do not copy its build into dist/: the original M2A app built above must
       # remain at the domain root until the new main app is ready.
