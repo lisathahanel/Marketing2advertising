@@ -9,7 +9,8 @@ export type MenuIconKey =
   | 'video'
   | 'info'
   | 'phone'
-  | 'radio';
+  | 'radio'
+  | 'chart-line';
 
 export interface ExternalMenuLink {
   id: string;
