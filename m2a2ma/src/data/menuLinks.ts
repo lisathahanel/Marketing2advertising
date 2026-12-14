@@ -70,6 +70,13 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     category: 'explore',
   },
   {
+    id: 'm2atrader',
+    label: 'M2A Trader',
+    href: 'https://marketing2advertising.com/m2atrader',
+    icon: 'chart-line',
+    category: 'explore',
+  },
+  {
     id: 'jobs',
     label: 'Jobs & Sponsorships',
     href: 'https://marketing2advertising.com/jobs/',
