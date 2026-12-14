@@ -167,6 +167,23 @@ export const AppsScreen: React.FC<AppsScreenProps> = ({ apps, onTriggerAd }) => 
             </span>
           </div>
 
+          {/* Featured External App: M2A Trader */}
+          <a
+            href="https://marketing2advertising.com/m2atrader"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 to-teal-500/5 px-4 py-3 hover:border-emerald-400/60 transition"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-2xl">📈</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-black text-white">M2A Trader</span>
+                <span className="block text-xs text-slate-400">Practice with the trading simulator</span>
+              </span>
+            </span>
+            <span className="shrink-0 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-black text-black">OPEN TRADER ↗</span>
+          </a>
+
           {/* Featured External App: Aviator */}
           <a
             href="https://marketing2advertising.com/aviator"
