@@ -4,6 +4,7 @@ import {
   Bot,
   Briefcase,
   CheckCircle2,
+  ChartLine,
   Download,
   ExternalLink,
   Film,
@@ -48,6 +49,8 @@ function renderLinkIcon(key: MenuIconKey) {
       return <PlaySquare className={cls} />;
     case 'radio':
       return <Radio className={cls} />;
+    case 'chart-line':
+      return <ChartLine className={cls} />;
     case 'info':
       return <Info className={cls} />;
     case 'phone':
