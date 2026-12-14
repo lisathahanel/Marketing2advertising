@@ -5489,7 +5489,7 @@
     <priority>0.8</priority>
   </url>
 <url>
-<loc>https://marketing2advertising.com/m2a-emailextractor</loc>
+<loc>https://marketing2advertising.com/m2a-emailextractor/</loc>
     <lastmod>2026-11-17</lastmod>
   </url>
 <url>
@@ -5527,5 +5527,29 @@
 <url>
 <loc>https://marketing2advertising.com/m2abot-main/disclaimer</loc>
     <lastmod>2026-11-17</lastmod>
+  </url>
+  <url>
+    <loc>https://marketing2advertising.com/vidoes/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://marketing2advertising.com/radio/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://marketing2advertising.com/aviator</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://marketing2advertising.com/game/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>
