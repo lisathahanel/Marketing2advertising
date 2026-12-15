@@ -169,7 +169,7 @@ export const AppsScreen: React.FC<AppsScreenProps> = ({ apps, onTriggerAd }) => 
 
           {/* Featured External App: M2A Trader */}
           <a
-            href="https://marketing2advertising.com/m2atrader"
+            href="https://marketing2advertising.com/m2atrader/"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/15 to-teal-500/5 px-4 py-3 hover:border-emerald-400/60 transition"
