@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Film,
   Gamepad2,
+  Globe2,
   Grid2X2,
   Info,
   Mail,
@@ -54,6 +55,8 @@ function renderLinkIcon(key: MenuIconKey) {
       return <ChartLine className={cls} />;
     case 'wallet':
       return <Wallet className={cls} />;
+    case 'globe':
+      return <Globe2 className={cls} />;
     case 'info':
       return <Info className={cls} />;
     case 'phone':
