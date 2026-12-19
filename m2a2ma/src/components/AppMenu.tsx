@@ -17,6 +17,7 @@ import {
   PlaySquare,
   Radio,
   Tv,
+  Wallet,
   X,
 } from 'lucide-react';
 import { MENU_LINKS, MenuIconKey } from '../data/menuLinks';
@@ -51,6 +52,8 @@ function renderLinkIcon(key: MenuIconKey) {
       return <Radio className={cls} />;
     case 'chart-line':
       return <ChartLine className={cls} />;
+    case 'wallet':
+      return <Wallet className={cls} />;
     case 'info':
       return <Info className={cls} />;
     case 'phone':
