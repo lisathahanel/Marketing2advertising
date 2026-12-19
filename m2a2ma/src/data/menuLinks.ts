@@ -93,6 +93,13 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     href: 'https://marketing2advertising.com/brightdata/',
     icon: 'globe',
     category: 'explore',
+  },
+  {
+    id: 'freecash',
+    label: 'Freecash',
+    href: 'https://marketing2advertising.com/freecash/',
+    icon: 'gamepad',
+    category: 'explore',
   },  {
     id: 'jobs',
     label: 'Jobs & Sponsorships',
