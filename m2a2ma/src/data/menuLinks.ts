@@ -10,7 +10,8 @@ export type MenuIconKey =
   | 'info'
   | 'phone'
   | 'radio'
-  | 'chart-line';
+  | 'chart-line'
+  | 'wallet';
 
 export interface ExternalMenuLink {
   id: string;
@@ -75,6 +76,13 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     label: 'M2A Trader',
     href: 'https://marketing2advertising.com/m2atrader/',
     icon: 'chart-line',
+    category: 'explore',
+  },
+  {
+    id: 'bixberry',
+    label: 'Bixberry Money',
+    href: 'https://marketing2advertising.com/bixberry/',
+    icon: 'wallet',
     category: 'explore',
   },
   {
