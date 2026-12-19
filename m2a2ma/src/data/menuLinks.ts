@@ -11,7 +11,8 @@ export type MenuIconKey =
   | 'phone'
   | 'radio'
   | 'chart-line'
-  | 'wallet';
+  | 'wallet'
+  | 'globe';
 
 export interface ExternalMenuLink {
   id: string;
@@ -85,7 +86,14 @@ export const MENU_LINKS: ExternalMenuLink[] = [
     icon: 'wallet',
     category: 'explore',
   },
+
   {
+    id: 'brightdata',
+    label: 'BrightData',
+    href: 'https://marketing2advertising.com/brightdata/',
+    icon: 'globe',
+    category: 'explore',
+  },  {
     id: 'jobs',
     label: 'Jobs & Sponsorships',
     href: 'https://marketing2advertising.com/jobs/',
